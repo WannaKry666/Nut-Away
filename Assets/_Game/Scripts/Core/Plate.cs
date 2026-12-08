@@ -19,7 +19,7 @@ namespace NutAway
     ///   0 ốc    → bỏ HingeJoint → ván rơi tự do theo trọng lực.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(BoxCollider))]
-    public class Plate : MonoBehaviour
+    public class Plate : MonoBehaviour, IScrewHolder
     {
         /// <summary>Độ dày ván theo trục Z.</summary>
         public const float Thickness = 0.2f;

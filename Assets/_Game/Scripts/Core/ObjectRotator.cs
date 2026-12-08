@@ -1,0 +1,199 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace NutAway
+{
+    /// <summary>
+    /// Điều khiển xoay vật thể 3D (PuzzleObject) và zoom camera.
+    ///
+    /// - Nhấn rồi thả mà gần như không di chuyển → là "chạm": phát sự kiện <see cref="Tapped"/> (ScrewInput nghe để tháo ốc).
+    /// - Nhấn rồi kéo quá <see cref="tapThreshold"/> pixel → là "kéo": xoay vật thể kiểu trackball:
+    ///     kéo ngang = xoay quanh trục up của camera, kéo dọc = xoay quanh trục right của camera.
+    ///   Vì xoay theo trục của camera (không theo trục của vật thể) nên kéo hướng nào vật thể quay đúng hướng đó,
+    ///   dù vật thể đang lộn ngược.
+    /// - Thả tay khi đang kéo → vật thể quay tiếp rồi chậm dần (quán tính).
+    /// - Lăn chuột hoặc chụm 2 ngón → zoom (đổi khoảng cách camera).
+    ///
+    /// PuzzleObject có Rigidbody kinematic, được xoay bằng MoveRotation trong FixedUpdate,
+    /// để các mảnh đang treo bằng HingeJoint (nối vào Rigidbody này) xoay theo đúng cách.
+    /// </summary>
+    public class ObjectRotator : MonoBehaviour
+    {
+        [SerializeField] private Camera cam;
+
+        [Tooltip("Rigidbody (kinematic) của vật thể cần xoay.")]
+        [SerializeField] private Rigidbody target;
+
+        [Tooltip("Kéo hết chiều cao màn hình thì xoay bao nhiêu độ.")]
+        [SerializeField] private float degreesPerScreen = 300f;
+
+        [Tooltip("Di chuyển quá bao nhiêu pixel thì tính là kéo chứ không phải chạm.")]
+        [SerializeField] private float tapThreshold = 12f;
+
+        [Tooltip("Quán tính tắt dần nhanh hay chậm (càng lớn càng nhanh dừng).")]
+        [SerializeField] private float inertiaDamping = 5f;
+
+        [Tooltip("Tốc độ quay lúc mới vào level (độ/giây, quanh trục đứng) để người chơi biết là xoay được.")]
+        [SerializeField] private float introSpin = 150f;
+
+        [Tooltip("Dịch vật thể xuống dưới bao nhiêu phần chiều cao màn hình (chừa chỗ phía trên cho hộp và khay).")]
+        [SerializeField] private float screenOffsetY = 0.1f;
+
+        [Tooltip("Lăn chuột 1 nấc thì zoom bao nhiêu phần trăm.")]
+        [SerializeField] private float scrollZoom = 0.1f;
+
+        /// <summary>Người chơi chạm (không kéo) tại vị trí màn hình này.</summary>
+        public event Action<Vector2> Tapped;
+
+        public bool IsDragging { get; private set; }
+
+        private Quaternion _rotation;
+        private Vector2 _velocity;            // tốc độ xoay hiện tại (độ/giây) theo 2 trục kéo
+        private bool _pressed;
+        private Vector2 _pressPos, _lastPos;
+        private float _distance, _minDistance, _maxDistance;
+        private float _lastPinch;
+
+        private void Awake()
+        {
+            if (cam == null) cam = Camera.main;
+        }
+
+        private void Start()
+        {
+            _rotation = target.rotation;
+            FitCamera();
+            _velocity = new Vector2(-introSpin, 0f);
+        }
+
+        /// <summary>Đặt camera vừa khung vật thể. Gọi lại khi đổi level.</summary>
+        public void FitCamera()
+        {
+            var renderers = target.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            var bounds = renderers[0].bounds;
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+
+            // Lấy khoảng cách từ tâm vật thể tới điểm xa nhất làm bán kính, vì vật thể sẽ bị xoay mọi hướng.
+            float radius = 0f;
+            foreach (var r in renderers)
+            {
+                var b = r.bounds;
+                radius = Mathf.Max(radius, Vector3.Distance(target.position, b.center) + b.extents.magnitude);
+            }
+
+            // Màn hình dọc: góc nhìn ngang hẹp hơn góc nhìn dọc, phải tính theo góc nhỏ hơn.
+            float halfV = cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
+            float halfH = Mathf.Atan(Mathf.Tan(halfV) * cam.aspect);
+            _distance = radius / Mathf.Sin(Mathf.Min(halfV, halfH)) * 1.05f;
+            _minDistance = _distance * 0.55f;
+            _maxDistance = _distance * 1.5f;
+            UpdateCamera();
+        }
+
+        private void Update()
+        {
+            if (!HandlePinch()) HandlePointer();
+            HandleScroll();
+
+            // Quán tính: khi không giữ tay thì vật thể quay tiếp theo _velocity rồi chậm dần.
+            if (!_pressed || !IsDragging)
+            {
+                Rotate(_velocity * Time.deltaTime);
+                _velocity *= Mathf.Exp(-inertiaDamping * Time.deltaTime);
+            }
+            UpdateCamera();
+        }
+
+        private void FixedUpdate()
+        {
+            // Xoay qua Rigidbody để vật lý (bản lề) biết vật thể đang chuyển động.
+            target.MoveRotation(_rotation);
+        }
+
+        private void HandlePointer()
+        {
+            var pointer = Pointer.current;
+            if (pointer == null) return;
+            Vector2 pos = pointer.position.ReadValue();
+
+            if (pointer.press.wasPressedThisFrame)
+            {
+                // Bấm lên UI (nút, panel) thì bỏ qua.
+                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+                _pressed = true;
+                IsDragging = false;
+                _pressPos = _lastPos = pos;
+                _velocity = Vector2.zero;   // chạm vào là "giữ" vật thể lại
+            }
+
+            if (!_pressed) return;
+
+            if (pointer.press.isPressed)
+            {
+                if (!IsDragging && (pos - _pressPos).magnitude > tapThreshold) IsDragging = true;
+                if (IsDragging)
+                {
+                    Vector2 deg = (pos - _lastPos) * degreesPerScreen / Screen.height;
+                    Rotate(deg);
+                    // Ghi lại tốc độ kéo (làm mượt) để dùng làm quán tính khi thả tay.
+                    if (Time.deltaTime > 0f) _velocity = Vector2.Lerp(_velocity, deg / Time.deltaTime, 0.5f);
+                }
+                _lastPos = pos;
+            }
+
+            if (pointer.press.wasReleasedThisFrame)
+            {
+                if (!IsDragging) { _velocity = Vector2.zero; Tapped?.Invoke(pos); }
+                _pressed = false;
+                IsDragging = false;
+            }
+        }
+
+        /// <summary>Chụm/mở 2 ngón để zoom. Trả về true nếu đang có 2 ngón trên màn hình.</summary>
+        private bool HandlePinch()
+        {
+            var ts = Touchscreen.current;
+            if (ts == null) return false;
+            var t0 = ts.touches[0];
+            var t1 = ts.touches[1];
+            if (!t0.press.isPressed || !t1.press.isPressed) { _lastPinch = 0f; return false; }
+
+            float d = Vector2.Distance(t0.position.ReadValue(), t1.position.ReadValue());
+            if (_lastPinch > 0f && d > 0f) _distance = Mathf.Clamp(_distance * _lastPinch / d, _minDistance, _maxDistance);
+            _lastPinch = d;
+
+            // Đang chụm thì huỷ thao tác 1 ngón (không tính là chạm/kéo).
+            _pressed = false;
+            IsDragging = false;
+            return true;
+        }
+
+        private void HandleScroll()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            float y = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(y) < 0.01f) return;
+            // Mỗi nấc chuột thường là 120 (Windows) hoặc 1, nên chỉ lấy dấu.
+            _distance = Mathf.Clamp(_distance * (1f - Mathf.Sign(y) * scrollZoom), _minDistance, _maxDistance);
+        }
+
+        /// <summary>Xoay thêm theo độ kéo: x quanh trục up của camera, y quanh trục right của camera.</summary>
+        private void Rotate(Vector2 deg)
+        {
+            var t = cam.transform;
+            _rotation = Quaternion.AngleAxis(-deg.x, t.up) * Quaternion.AngleAxis(deg.y, t.right) * _rotation;
+        }
+
+        private void UpdateCamera()
+        {
+            var t = cam.transform;
+            // Camera nhìn thẳng vào tâm vật thể, rồi dịch lên một chút để vật thể nằm thấp hơn giữa màn hình.
+            float visibleHeight = 2f * _distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            t.position = target.position - t.forward * _distance + t.up * (visibleHeight * screenOffsetY);
+        }
+    }
+}

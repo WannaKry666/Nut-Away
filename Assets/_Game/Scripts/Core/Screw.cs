@@ -5,20 +5,27 @@ using UnityEngine;
 namespace NutAway
 {
     /// <summary>
-    /// Một con ốc gắn trên ván. Ốc chỉ lo phần "thân mình": có bị che không, cách rung, cách bay.
+    /// Một con ốc gắn trên mảnh 3D (Piece) hoặc ván 2D cũ (Plate).
+    /// Ốc chỉ lo phần "thân mình": có bị che không, cách rung, cách bay.
     /// Việc bay đi đâu (vào hộp hay vào khay) do ScrewRouter quyết định.
     ///
     /// Cấu trúc prefab:
     ///   Screw (script này + SphereCollider dạng trigger)
-    ///     └ Head  (Cylinder dẹt, mặt quay về camera, được tô màu)
+    ///     └ Head  (Cylinder dẹt, nằm phía -Z local, được tô màu)
     ///     └ Slot  (rãnh trên đầu ốc, để nhìn thấy ốc đang xoay)
-    ///     └ Shaft (Cylinder nhỏ, cắm vào trong ván)
+    ///     └ Shaft (Cylinder nhỏ, cắm vào trong mảnh)
+    ///
+    /// Quy ước hướng: đầu ốc quay về -forward, nên hướng rút ốc ra là <see cref="Outward"/> = -forward.
+    /// Gốc ốc nằm sâu trong mảnh <see cref="SurfaceDepth"/>, đầu ốc nhô lên khỏi mặt mảnh một chút.
     ///
     /// Collider là trigger: raycast vẫn bắn trúng được (khi dùng QueryTriggerInteraction.Collide)
-    /// nhưng nó không va chạm vật lý với ván khác.
+    /// nhưng nó không va chạm vật lý và không tính là "chắn đường" ốc khác.
     /// </summary>
     public class Screw : MonoBehaviour
     {
+        /// <summary>Gốc ốc nằm sâu trong mảnh bao nhiêu (mặt mảnh = gốc + Outward * SurfaceDepth).</summary>
+        public const float SurfaceDepth = 0.1f;
+
         [SerializeField] private ScrewColor color = ScrewColor.Red;
 
         [Tooltip("Phần đầu ốc, được tô màu.")]
@@ -30,20 +37,23 @@ namespace NutAway
         [Tooltip("Tốc độ bay (đơn vị/giây) khi tới hộp hoặc khay.")]
         [SerializeField] private float flySpeed = 14f;
 
-        private Plate _plate;
+        private IScrewHolder _holder;
         private bool _shaking;
 
         public ScrewColor Color => color;
 
-        /// <summary>Đã rời khỏi ván.</summary>
+        /// <summary>Đã rời khỏi mảnh.</summary>
         public bool IsRemoved { get; private set; }
 
         /// <summary>Đang bay. Trong lúc bay, không thể bị chuyển đi nơi khác.</summary>
         public bool IsMoving { get; private set; }
 
+        /// <summary>Hướng rút ốc ra (thế giới). Ốc 2D không xoay thì đây là hướng về camera (-Z).</summary>
+        public Vector3 Outward => -transform.forward;
+
         private void Awake()
         {
-            _plate = GetComponentInParent<Plate>();
+            _holder = GetComponentInParent<IScrewHolder>();
             ApplyColor();
         }
 
@@ -63,23 +73,29 @@ namespace NutAway
         }
 
         /// <summary>
-        /// Có ván nào ở phía trước (gần camera hơn ván của mình) che ốc không?
-        /// Bắn một khối cầu (SphereCast) từ ốc về phía camera, tức là hướng -Z.
+        /// Có mảnh nào nằm trên đường rút ốc không?
+        /// Bắn một khối cầu (SphereCast) từ đầu ốc theo hướng <see cref="Outward"/>.
+        /// Kết quả chỉ phụ thuộc hình dạng vật thể, không phụ thuộc góc nhìn của camera.
         /// </summary>
         public bool IsBlocked()
         {
-            float myZ = _plate != null ? _plate.transform.position.z : transform.position.z;
+            Vector3 dir = Outward;
+            Vector3 surface = transform.position + dir * SurfaceDepth;   // điểm trên mặt mảnh
+            Vector3 origin = surface + dir * 0.05f;                         // ngay trên đầu ốc
 
-            var hits = Physics.SphereCastAll(transform.position, blockRadius, Vector3.back, 50f,
-                                             ~0, QueryTriggerInteraction.Ignore);
+            var hits = Physics.SphereCastAll(origin, blockRadius, dir, 50f, ~0, QueryTriggerInteraction.Ignore);
             foreach (var hit in hits)
             {
-                var other = hit.collider.GetComponentInParent<Plate>();
-                if (other == null || other == _plate) continue;
+                var other = hit.collider.GetComponentInParent<IScrewHolder>();
+                if (other == null || ReferenceEquals(other, _holder)) continue;
 
-                // Chỉ ván nằm phía trước (Z nhỏ hơn) mới tính là che.
-                if (other.transform.position.z < myZ - 0.01f)
-                    return true;
+                if (hit.distance > 0f) return true;   // có mảnh chắn phía trước trên đường rút
+
+                // distance = 0: khối cầu đã chạm collider ngay lúc bắt đầu (mảnh nằm sát bên cạnh).
+                // Chỉ tính là che nếu phần gần nhất của mảnh đó nằm "phía ngoài" mặt mảnh của ốc.
+                // Mảnh nằm ngang hàng hoặc phía sau (ví dụ vách vuông góc ở cạnh) thì không che.
+                Vector3 closest = hit.collider.ClosestPoint(origin);
+                if (Vector3.Dot(closest - surface, dir) > 0.02f) return true;
             }
             return false;
         }
@@ -91,7 +107,7 @@ namespace NutAway
         }
 
         /// <summary>
-        /// Tháo ốc khỏi ván rồi bay tới <paramref name="target"/>.
+        /// Tháo ốc khỏi mảnh rồi bay tới <paramref name="target"/>.
         /// Tới nơi thì ốc thành con của target và gọi <paramref name="onArrived"/>.
         /// </summary>
         public void Unscrew(Transform target, Action onArrived)
@@ -113,9 +129,10 @@ namespace NutAway
         {
             _shaking = true;
             Vector3 start = transform.localPosition;
+            // Rung theo hướng ngang của chính con ốc (vuông góc với trục ốc).
             Vector3 right = transform.parent != null
-                ? transform.parent.InverseTransformDirection(Vector3.right)
-                : Vector3.right;
+                ? transform.parent.InverseTransformDirection(transform.right)
+                : transform.right;
             const float duration = 0.3f;
             for (float t = 0; t < duration; t += Time.deltaTime)
             {
@@ -132,19 +149,20 @@ namespace NutAway
             IsMoving = true;
             GetComponent<Collider>().enabled = false;
 
-            // 1) Tách khỏi ván: bỏ quan hệ cha con rồi báo cho ván biết.
+            // 1) Tách khỏi mảnh: bỏ quan hệ cha con rồi báo cho mảnh biết.
             //    worldPositionStays = true để ốc giữ nguyên vị trí trên màn hình.
             transform.SetParent(null, true);
-            if (_plate != null) _plate.RemoveScrew(this);
+            _holder?.RemoveScrew(this);
 
-            // 2) Vặn ra: vừa xoay quanh trục Z vừa tiến về phía camera.
+            // 2) Vặn ra: vừa xoay quanh trục ốc vừa rút ra theo hướng Outward.
+            Vector3 dir = Outward;
             Vector3 from = transform.position;
-            Vector3 to = from + Vector3.back * 0.6f;
+            Vector3 to = from + dir * 0.6f;
             const float unscrewTime = 0.3f;
             for (float t = 0; t < unscrewTime; t += Time.deltaTime)
             {
                 transform.position = Vector3.Lerp(from, to, t / unscrewTime);
-                transform.Rotate(0f, 0f, -900f * Time.deltaTime, Space.World);
+                transform.Rotate(dir, -900f * Time.deltaTime, Space.World);
                 yield return null;
             }
 
@@ -157,6 +175,7 @@ namespace NutAway
             IsMoving = true;
             transform.SetParent(null, true);
 
+            var cam = Camera.main;
             Vector3 from = transform.position;
             Quaternion fromRot = transform.rotation;
             float duration = Mathf.Clamp(Vector3.Distance(from, target.position) / flySpeed, 0.2f, 0.6f);
@@ -166,7 +185,9 @@ namespace NutAway
                 float k = t / duration;
                 k = k * k * (3f - 2f * k);                       // smoothstep: chậm - nhanh - chậm
                 Vector3 p = Vector3.Lerp(from, target.position, k);
-                p += Vector3.back * Mathf.Sin(k * Mathf.PI) * 1f; // bay "nổi" lên phía camera để không bị ván che
+                // Bay "nổi" lên phía camera để không bị vật thể che.
+                Vector3 toCam = cam != null ? (cam.transform.position - p).normalized : Vector3.back;
+                p += toCam * Mathf.Sin(k * Mathf.PI) * 1f;
                 transform.position = p;
                 transform.rotation = Quaternion.Slerp(fromRot, target.rotation, k);
                 yield return null;
@@ -194,11 +215,13 @@ namespace NutAway
             headRenderer.SetPropertyBlock(block);
         }
 
-        // Vẽ vòng tròn bán kính kiểm tra che khi chọn ốc trong Scene view.
+        // Khi chọn ốc trong Scene view: vẽ khối cầu kiểm tra và đường rút ốc.
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = UnityEngine.Color.yellow;
-            Gizmos.DrawWireSphere(transform.position, blockRadius);
+            Vector3 origin = transform.position + Outward * (SurfaceDepth + 0.05f);
+            Gizmos.DrawWireSphere(origin, blockRadius);
+            Gizmos.DrawLine(origin, origin + Outward * 3f);
         }
     }
 }
