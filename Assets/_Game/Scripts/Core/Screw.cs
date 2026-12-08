@@ -90,22 +90,35 @@ namespace NutAway
             ScanBlockers(result);
         }
 
-        /// <param name="result">null: dừng ở mảnh chặn đầu tiên. Khác null: gom hết các mảnh chặn.</param>
         private bool ScanBlockers(List<Piece> result)
         {
             // Trong Editor (không Play) Awake không chạy, nên tự tìm mảnh chứa ốc nếu chưa có.
             if (_holder == null) _holder = GetComponentInParent<Piece>();
+            return ScanPath(transform.position + Outward * SurfaceDepth, Outward, _holder, result, blockRadius);
+        }
 
-            Vector3 dir = Outward;
-            Vector3 surface = transform.position + dir * SurfaceDepth;   // điểm trên mặt mảnh
-            Vector3 origin = surface + dir * 0.05f;                         // ngay trên đầu ốc
+        /// <summary>Bán kính mặc định của khối cầu kiểm tra che (khớp với prefab Screw).</summary>
+        public const float DefaultBlockRadius = 0.18f;
+
+        /// <summary>
+        /// Kiểm tra đường rút bắt đầu từ điểm <paramref name="surface"/> trên mặt mảnh <paramref name="own"/>,
+        /// theo hướng <paramref name="dir"/>. Hàm static để Level Editor kiểm tra được cả chỗ chưa có ốc.
+        /// </summary>
+        /// <param name="result">null: dừng ở mảnh chặn đầu tiên. Khác null: gom hết các mảnh chặn.</param>
+        public static bool ScanPath(Vector3 surface, Vector3 dir, Piece own, List<Piece> result, float radius = DefaultBlockRadius)
+        {
+            Vector3 origin = surface + dir * 0.05f;   // ngay trên đầu ốc
 
             bool blocked = false;
-            var hits = Physics.SphereCastAll(origin, blockRadius, dir, 50f, ~0, QueryTriggerInteraction.Ignore);
+            var hits = Physics.SphereCastAll(origin, radius, dir, 50f, ~0, QueryTriggerInteraction.Ignore);
             foreach (var hit in hits)
             {
                 var other = hit.collider.GetComponentInParent<Piece>();
-                if (other == null || other == _holder) continue;
+                if (other == null || other == own) continue;
+
+                // Mảnh đang lủng lẳng (còn 1 ốc) đã rời chỗ cũ nên không còn tính là che.
+                // Level Editor/Solver cũng dùng đúng luật này.
+                if (Application.isPlaying && other.IsHanging) continue;
 
                 // distance > 0: có mảnh chắn phía trước trên đường rút.
                 // distance = 0: khối cầu đã chạm collider ngay lúc bắt đầu (mảnh nằm sát bên cạnh).

@@ -52,6 +52,9 @@ namespace NutAway
         public bool HasFallen => _fallen;
         public int ScrewCount => _screws.Count;
 
+        /// <summary>Đang treo trên 1 ốc (lủng lẳng). Khi đó mảnh không còn che ốc khác.</summary>
+        public bool IsHanging => _hinge != null && !_fallen;
+
         private Collider[] Colliders => body != null ? body.GetComponents<Collider>() : new Collider[0];
 
         private void Awake()

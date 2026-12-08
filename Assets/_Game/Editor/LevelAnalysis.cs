@@ -9,12 +9,12 @@ namespace NutAway.EditorTools
     ///
     /// 1) <see cref="Analyze"/>: dựng tạm level, với mỗi ốc ghi lại các mảnh đang chặn đường rút của nó.
     ///    Vì luật che không phụ thuộc góc nhìn, ta có một "đồ thị phụ thuộc" cố định:
-    ///    ốc tháo được khi mọi mảnh chặn nó đã rơi; mảnh rơi khi hết ốc (trừ lõi).
+    ///    ốc tháo được khi mọi mảnh chặn nó đã lủng lẳng hoặc rơi (trừ lõi, lõi luôn chặn).
     /// 2) <see cref="Simulate"/>: chơi thử theo đúng luật (2 hộp mở, khay 5 ô) với một người chơi "khá khôn".
     /// 3) <see cref="GenerateBoxOrder"/>: thử nhiều thứ tự hộp ngẫu nhiên, giữ thứ tự thắng được
     ///    và có số ô khay cần dùng gần với mục tiêu (dùng khay nhiều = khó hơn).
     ///
-    /// Giới hạn: mảnh còn 1 ốc sẽ đung đưa lúc chơi thật, còn ở đây coi như đứng yên.
+    /// Luật giống lúc chơi: mảnh còn 1 ốc (lủng lẳng) hoặc đã rơi thì không còn che ốc nào.
     /// </summary>
     public static class LevelAnalysis
     {
@@ -82,7 +82,10 @@ namespace NutAway.EditorTools
             int n = g.ScrewCount;
             var removed = new bool[n];
             var left = g.pieceScrews.ToArray();
+            // Mảnh không còn che ốc khác khi đã rơi (0 ốc) hoặc đang lủng lẳng (1 ốc). Lõi thì luôn che.
+            bool NotBlocking(int p) => !g.pieceCore[p] && left[p] <= 1;
             var gone = new bool[left.Length];
+            for (int p = 0; p < gone.Length; p++) gone[p] = NotBlocking(p);
             var boxColor = new ScrewColor[OpenBoxes];
             var boxCount = new int[OpenBoxes];
             var boxOpen = new bool[OpenBoxes];
@@ -143,7 +146,8 @@ namespace NutAway.EditorTools
                 removed[pick] = true;
                 remaining--;
                 int p = g.screwPiece[pick];
-                if (--left[p] == 0 && !g.pieceCore[p]) gone[p] = true;
+                left[p]--;
+                if (NotBlocking(p)) gone[p] = true;
 
                 var c = g.screwColor[pick];
                 int box = OpenBoxFor(c);

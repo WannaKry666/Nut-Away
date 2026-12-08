@@ -27,7 +27,13 @@ namespace NutAway
             for (int i = root.childCount - 1; i >= 0; i--)
             {
                 var child = root.GetChild(i).gameObject;
-                if (Application.isPlaying) Destroy(child);
+                if (Application.isPlaying)
+                {
+                    // Destroy chỉ xoá ở cuối frame: tách ra và tắt ngay để camera, skin... không thấy nó nữa.
+                    child.SetActive(false);
+                    child.transform.SetParent(null);
+                    Destroy(child);
+                }
                 else DestroyImmediate(child);
             }
         }
@@ -72,7 +78,7 @@ namespace NutAway
                 name = piece.name,
                 shape = piece.Shape,
                 position = Round(root.InverseTransformPoint(t.position)),
-                rotation = Round((Quaternion.Inverse(root.rotation) * t.rotation).eulerAngles),
+                rotation = Angles((Quaternion.Inverse(root.rotation) * t.rotation).eulerAngles),
                 size = piece.Size,
                 color = piece.Color,
                 isCore = piece.IsCore,
@@ -87,7 +93,10 @@ namespace NutAway
             return pd;
         }
 
-        private static Vector3 Round(Vector3 v) =>
-            new Vector3(Mathf.Round(v.x * 1000f) / 1000f, Mathf.Round(v.y * 1000f) / 1000f, Mathf.Round(v.z * 1000f) / 1000f);
+        // Làm tròn tới 0.001 để file level gọn. "+ 0f" đổi -0 thành 0, tránh file bị đổi vô ích mỗi lần lưu.
+        private static float Round(float x) => Mathf.Round(x * 1000f) / 1000f + 0f;
+        private static Vector3 Round(Vector3 v) => new Vector3(Round(v.x), Round(v.y), Round(v.z));
+        // Góc 359.9996 làm tròn thành 360: đưa về 0 cho gọn.
+        private static Vector3 Angles(Vector3 e) => new Vector3(Mathf.Repeat(Round(e.x), 360f), Mathf.Repeat(Round(e.y), 360f), Mathf.Repeat(Round(e.z), 360f));
     }
 }

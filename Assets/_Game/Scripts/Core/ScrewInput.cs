@@ -44,10 +44,16 @@ namespace NutAway
             // QueryTriggerInteraction.Collide: tia trúng được cả collider trigger (collider của ốc là trigger).
             int count = Physics.RaycastNonAlloc(ray, _hits, 200f, ~0, QueryTriggerInteraction.Collide);
 
-            float nearestSolid = float.MaxValue;   // mặt mảnh gần nhất mà tia chạm
+            // Mặt mảnh gần nhất mà tia chạm. Bỏ qua mảnh đang lủng lẳng: nó không chặn đường rút ốc
+            // (xem Screw.ScanPath), nên cũng không được che ốc khi chạm, nếu không ốc sẽ "rút được mà không chạm được".
+            float nearestSolid = float.MaxValue;
             for (int i = 0; i < count; i++)
-                if (!_hits[i].collider.isTrigger)
-                    nearestSolid = Mathf.Min(nearestSolid, _hits[i].distance);
+            {
+                if (_hits[i].collider.isTrigger) continue;
+                var piece = _hits[i].collider.GetComponentInParent<Piece>();
+                if (piece != null && piece.IsHanging) continue;
+                nearestSolid = Mathf.Min(nearestSolid, _hits[i].distance);
+            }
 
             Screw best = null;
             float bestDist = float.MaxValue;
