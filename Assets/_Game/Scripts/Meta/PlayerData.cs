@@ -1,0 +1,29 @@
+using System;
+using System.Collections.Generic;
+
+namespace NutAway
+{
+    public enum BoosterType
+    {
+        ExtraSlot = 0,   // thêm 1 ô khay
+        Hammer = 1,      // tháo ốc đang bị che
+        ExtraBox = 2,    // thêm 1 hộp phụ
+    }
+
+    /// <summary>
+    /// Toàn bộ dữ liệu của người chơi cần lưu lại.
+    /// [Serializable] + field public để JsonUtility chuyển được qua lại với JSON.
+    /// Lưu ý: JsonUtility không hỗ trợ Dictionary, nên số booster được lưu bằng mảng (chỉ số = BoosterType).
+    /// </summary>
+    [Serializable]
+    public class PlayerData
+    {
+        public int version = 1;
+        public int coins = 100;
+        public int levelIndex;
+        public int[] boosters = { 1, 1, 1 };
+        public List<string> ownedItems = new List<string>();
+        public string screwSkinId = "";
+        public string plateSkinId = "";
+    }
+}

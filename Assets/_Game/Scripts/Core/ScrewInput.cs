@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace NutAway
@@ -11,6 +12,9 @@ namespace NutAway
     {
         [SerializeField] private Camera cam;
 
+        [Tooltip("Nơi quyết định ốc bay vào hộp hay vào khay.")]
+        [SerializeField] private ScrewRouter router;
+
         private readonly RaycastHit[] _hits = new RaycastHit[16];
 
         private void Awake()
@@ -22,6 +26,12 @@ namespace NutAway
         {
             var pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
+
+            // Chỉ nhận thao tác khi đang chơi (đã thắng/thua thì thôi).
+            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
+
+            // Bấm trúng UI (nút, panel) thì không tính là bấm vào ốc.
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
             // Đổi điểm trên màn hình thành tia đi từ camera vào scene.
             Ray ray = cam.ScreenPointToRay(pointer.position.ReadValue());
@@ -43,7 +53,7 @@ namespace NutAway
                 }
             }
 
-            if (best != null) best.TryUnscrew();
+            if (best != null) router.HandleTap(best);
         }
     }
 }

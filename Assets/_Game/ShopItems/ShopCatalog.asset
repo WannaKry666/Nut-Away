@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d46affd635f42f242ba79af739fb3484, type: 3}
+  m_Name: ShopCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopCatalog
+  items:
+  - {fileID: 11400000, guid: e5f7ec03187459b4792d0aa07e465f21, type: 2}
+  - {fileID: 11400000, guid: f129412066f3fdc488c4b298056fc302, type: 2}
+  - {fileID: 11400000, guid: 0634e45caf729d347adbdb6bba83d916, type: 2}
+  - {fileID: 11400000, guid: a5f730d2f2d8f6b4fa6509a77877b005, type: 2}
+  - {fileID: 11400000, guid: 11d5c6ec262782a4aafb639583a02298, type: 2}
+  - {fileID: 11400000, guid: 9979c369008cc8640830816cccedf509, type: 2}
+  - {fileID: 11400000, guid: c65e2bb59bdfef944bf93f845527afb0, type: 2}
+  - {fileID: 11400000, guid: 36cd708942c634c43b2dd22473afcf77, type: 2}
+  - {fileID: 11400000, guid: 94acb8fcd6707a84fb487df6245c3599, type: 2}
+  - {fileID: 11400000, guid: 2fdd0e935909c6e409279339e7e8da64, type: 2}
+  boosterUnitPrice: 3c0000005000000064000000
+  winReward: 20
+  noTrayBonus: 10

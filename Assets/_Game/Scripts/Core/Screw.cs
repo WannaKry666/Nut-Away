@@ -1,14 +1,17 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
 namespace NutAway
 {
     /// <summary>
-    /// Một con ốc gắn trên ván. Chạm vào thì tháo ra, trừ khi có ván khác nằm phía trước che nó.
+    /// Một con ốc gắn trên ván. Ốc chỉ lo phần "thân mình": có bị che không, cách rung, cách bay.
+    /// Việc bay đi đâu (vào hộp hay vào khay) do ScrewRouter quyết định.
     ///
     /// Cấu trúc prefab:
     ///   Screw (script này + SphereCollider dạng trigger)
     ///     └ Head  (Cylinder dẹt, mặt quay về camera, được tô màu)
+    ///     └ Slot  (rãnh trên đầu ốc, để nhìn thấy ốc đang xoay)
     ///     └ Shaft (Cylinder nhỏ, cắm vào trong ván)
     ///
     /// Collider là trigger: raycast vẫn bắn trúng được (khi dùng QueryTriggerInteraction.Collide)
@@ -24,15 +27,38 @@ namespace NutAway
         [Tooltip("Bán kính dùng để kiểm tra bị che. Nhỏ hơn đầu ốc một chút để chạm mép không tính.")]
         [SerializeField] private float blockRadius = 0.18f;
 
+        [Tooltip("Tốc độ bay (đơn vị/giây) khi tới hộp hoặc khay.")]
+        [SerializeField] private float flySpeed = 14f;
+
         private Plate _plate;
-        private bool _busy;        // đang chạy hoạt ảnh (rung hoặc tháo)
+        private bool _shaking;
 
         public ScrewColor Color => color;
+
+        /// <summary>Đã rời khỏi ván.</summary>
         public bool IsRemoved { get; private set; }
+
+        /// <summary>Đang bay. Trong lúc bay, không thể bị chuyển đi nơi khác.</summary>
+        public bool IsMoving { get; private set; }
 
         private void Awake()
         {
             _plate = GetComponentInParent<Plate>();
+            ApplyColor();
+        }
+
+        /// <summary>Đổi skin: thay material của đầu ốc. Màu vẫn giữ vì màu nằm trong MaterialPropertyBlock.</summary>
+        public void SetSkin(Material material)
+        {
+            if (headRenderer == null || material == null) return;
+            headRenderer.sharedMaterial = material;
+            ApplyColor();
+        }
+
+        /// <summary>LevelLoader gọi sau khi Instantiate để gán màu.</summary>
+        public void Setup(ScrewColor newColor)
+        {
+            color = newColor;
             ApplyColor();
         }
 
@@ -58,41 +84,52 @@ namespace NutAway
             return false;
         }
 
-        /// <summary>Người chơi chạm vào ốc. Trả về true nếu tháo được.</summary>
-        public bool TryUnscrew()
+        /// <summary>Rung để báo "không tháo được".</summary>
+        public void Shake()
         {
-            if (_busy || IsRemoved) return false;
-
-            if (IsBlocked())
-            {
-                StartCoroutine(ShakeRoutine());
-                return false;
-            }
-
-            IsRemoved = true;
-            StartCoroutine(UnscrewRoutine());
-            return true;
+            if (!_shaking && !IsMoving) StartCoroutine(ShakeRoutine());
         }
 
-        // Ốc rung qua lại để báo "không tháo được".
+        /// <summary>
+        /// Tháo ốc khỏi ván rồi bay tới <paramref name="target"/>.
+        /// Tới nơi thì ốc thành con của target và gọi <paramref name="onArrived"/>.
+        /// </summary>
+        public void Unscrew(Transform target, Action onArrived)
+        {
+            if (IsRemoved) return;
+            IsRemoved = true;
+            StopAllCoroutines();   // dừng rung nếu đang rung
+            _shaking = false;
+            StartCoroutine(UnscrewRoutine(target, onArrived));
+        }
+
+        /// <summary>Bay từ chỗ hiện tại (ví dụ khay) tới chỗ khác (ví dụ hộp).</summary>
+        public void MoveTo(Transform target, Action onArrived)
+        {
+            StartCoroutine(FlyRoutine(target, onArrived));
+        }
+
         private IEnumerator ShakeRoutine()
         {
-            _busy = true;
+            _shaking = true;
             Vector3 start = transform.localPosition;
+            Vector3 right = transform.parent != null
+                ? transform.parent.InverseTransformDirection(Vector3.right)
+                : Vector3.right;
             const float duration = 0.3f;
             for (float t = 0; t < duration; t += Time.deltaTime)
             {
                 float offset = Mathf.Sin(t * 60f) * 0.06f * (1f - t / duration);
-                transform.localPosition = start + transform.parent.InverseTransformDirection(Vector3.right) * offset;
+                transform.localPosition = start + right * offset;
                 yield return null;   // chờ sang frame kế tiếp
             }
             transform.localPosition = start;
-            _busy = false;
+            _shaking = false;
         }
 
-        private IEnumerator UnscrewRoutine()
+        private IEnumerator UnscrewRoutine(Transform target, Action onArrived)
         {
-            _busy = true;
+            IsMoving = true;
             GetComponent<Collider>().enabled = false;
 
             // 1) Tách khỏi ván: bỏ quan hệ cha con rồi báo cho ván biết.
@@ -103,27 +140,44 @@ namespace NutAway
             // 2) Vặn ra: vừa xoay quanh trục Z vừa tiến về phía camera.
             Vector3 from = transform.position;
             Vector3 to = from + Vector3.back * 0.6f;
-            const float unscrewTime = 0.35f;
+            const float unscrewTime = 0.3f;
             for (float t = 0; t < unscrewTime; t += Time.deltaTime)
             {
-                float k = t / unscrewTime;
-                transform.position = Vector3.Lerp(from, to, k);
+                transform.position = Vector3.Lerp(from, to, t / unscrewTime);
                 transform.Rotate(0f, 0f, -900f * Time.deltaTime, Space.World);
                 yield return null;
             }
 
-            // 3) Bay lên khỏi màn hình rồi biến mất.
-            //    (Bước 2 sẽ đổi chỗ này thành "bay vào hộp cùng màu hoặc vào khay chờ".)
-            from = transform.position;
-            to = from + Vector3.up * 12f;
-            const float flyTime = 0.5f;
-            for (float t = 0; t < flyTime; t += Time.deltaTime)
+            // 3) Bay tới đích.
+            yield return FlyRoutine(target, onArrived);
+        }
+
+        private IEnumerator FlyRoutine(Transform target, Action onArrived)
+        {
+            IsMoving = true;
+            transform.SetParent(null, true);
+
+            Vector3 from = transform.position;
+            Quaternion fromRot = transform.rotation;
+            float duration = Mathf.Clamp(Vector3.Distance(from, target.position) / flySpeed, 0.2f, 0.6f);
+
+            for (float t = 0; t < duration; t += Time.deltaTime)
             {
-                float k = t / flyTime;
-                transform.position = Vector3.Lerp(from, to, k * k);   // k*k: chậm lúc đầu, nhanh dần
+                float k = t / duration;
+                k = k * k * (3f - 2f * k);                       // smoothstep: chậm - nhanh - chậm
+                Vector3 p = Vector3.Lerp(from, target.position, k);
+                p += Vector3.back * Mathf.Sin(k * Mathf.PI) * 1f; // bay "nổi" lên phía camera để không bị ván che
+                transform.position = p;
+                transform.rotation = Quaternion.Slerp(fromRot, target.rotation, k);
                 yield return null;
             }
-            Destroy(gameObject);
+
+            // Tới nơi: thành con của target để đi theo nó (hộp bay đi thì ốc đi theo).
+            transform.SetParent(target, false);
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+            IsMoving = false;
+            onArrived?.Invoke();
         }
 
         // ------------------------------------------------------------------

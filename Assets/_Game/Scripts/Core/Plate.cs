@@ -61,9 +61,6 @@ namespace NutAway
                             | RigidbodyConstraints.FreezeRotationX
                             | RigidbodyConstraints.FreezeRotationY;
             _rb.isKinematic = true;
-
-            // Ốc nào là con của ván thì đang giữ ván.
-            GetComponentsInChildren(_screws);
         }
 
         private void OnEnable()  => s_All.Add(this);
@@ -71,6 +68,11 @@ namespace NutAway
 
         private void Start()
         {
+            // Ốc nào là con của ván thì đang giữ ván.
+            // Làm trong Start chứ không phải Awake: khi LevelLoader tạo level, ván được Instantiate (Awake chạy ngay)
+            // rồi mới tới lượt các ốc. Start chạy sau đó, lúc mọi ốc đã có mặt.
+            GetComponentsInChildren(_screws);
+
             // Các ván không được va vào nhau (ván rơi xuyên qua ván khác).
             foreach (var other in s_All)
                 if (other != this)
@@ -84,6 +86,24 @@ namespace NutAway
             // Rơi khỏi màn hình thì xoá cho nhẹ.
             if (transform.position.y < -20f)
                 Destroy(gameObject);
+        }
+
+        public Color Color => color;
+
+        /// <summary>Đổi skin: thay material của thân ván. Màu vẫn giữ nhờ MaterialPropertyBlock.</summary>
+        public void SetSkin(Material material)
+        {
+            if (body == null || material == null) return;
+            body.GetComponent<Renderer>().sharedMaterial = material;
+            ApplyVisuals();
+        }
+
+        /// <summary>LevelLoader gọi sau khi Instantiate để gán kích thước và màu.</summary>
+        public void Setup(Vector2 newSize, Color newColor)
+        {
+            size = newSize;
+            color = newColor;
+            ApplyVisuals();
         }
 
         /// <summary>Ốc gọi hàm này khi nó vừa được tháo ra khỏi ván.</summary>
