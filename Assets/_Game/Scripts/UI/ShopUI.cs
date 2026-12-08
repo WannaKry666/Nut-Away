@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +10,10 @@ namespace NutAway
     /// <summary>
     /// Màn hình Shop: hai tab (Booster, Skin), mỗi tab là một danh sách cuộn (ScrollRect).
     /// Các dòng được tạo lúc chạy từ ShopCatalog, nên thêm món hàng mới chỉ cần tạo thêm ShopItem asset.
+    ///
+    /// Dùng chung cho màn Home và màn chơi (prefab ShopPopup), giống SettingsPopup:
+    /// script nằm trên object LUÔN bật, phần hiển thị là <see cref="panel"/>.
+    /// Các nút được nối bằng code trong Awake; nút mở (icon Shop trên HUD) do scene gán vào <see cref="openButton"/>.
     /// </summary>
     public class ShopUI : MonoBehaviour
     {
@@ -17,14 +23,36 @@ namespace NutAway
         [SerializeField] private ShopItemView itemPrefab;
         [SerializeField] private Button boosterTab;
         [SerializeField] private Button skinTab;
-        [SerializeField] private GameUI gameUI;
+
+        [Tooltip("Bật ở màn chơi: mở Shop thì tạm dừng game.")]
+        [SerializeField] private bool inGame;
+
+        [Header("Nút")]
+        [SerializeField] private Button openButton;    // icon Shop ở góc trên HUD
+        [SerializeField] private Button closeButton;
+        [SerializeField] private Button dimButton;     // bấm ra ngoài thẻ cũng đóng (có thể để trống)
+
+        [Header("Thông báo trong Shop")]
+        [SerializeField] private CanvasGroup toast;
+        [SerializeField] private TMP_Text toastText;
 
         private readonly List<ShopItemView> _views = new List<ShopItemView>();
         private ShopItemType _tab = ShopItemType.Booster;
+        private Coroutine _toastRoutine;
 
         public bool IsOpen => panel.activeSelf;
 
-        private void Awake() => panel.SetActive(false);
+        private void Awake()
+        {
+            panel.SetActive(false);
+            if (toast != null) toast.alpha = 0f;
+
+            if (openButton != null) openButton.onClick.AddListener(Open);
+            closeButton.onClick.AddListener(Close);
+            if (dimButton != null) dimButton.onClick.AddListener(Close);
+            boosterTab.onClick.AddListener(ShowBoosters);
+            skinTab.onClick.AddListener(ShowSkins);
+        }
 
         private void OnEnable()
         {
@@ -42,16 +70,42 @@ namespace NutAway
 
         private void OnCoins(int _) => RefreshAll();
 
-        // ------- Các nút gọi những hàm public dưới đây (nối trong Inspector) -------
         public void Open()
         {
             panel.SetActive(true);
             ShowTab(_tab);
+            if (inGame) GameManager.SetPaused(true);
         }
 
-        public void Close() => panel.SetActive(false);
+        public void Close()
+        {
+            panel.SetActive(false);
+            if (inGame) GameManager.SetPaused(false);
+        }
+
         public void ShowBoosters() => ShowTab(ShopItemType.Booster);
         public void ShowSkins() => ShowTab(ShopItemType.Skin);
+
+        /// <summary>Dòng thông báo ngắn trong Shop. Dùng thời gian thật vì game có thể đang tạm dừng.</summary>
+        private void ShowToast(string message)
+        {
+            if (toast == null) return;
+            toastText.text = message;
+            if (_toastRoutine != null) StopCoroutine(_toastRoutine);
+            _toastRoutine = StartCoroutine(ToastRoutine());
+        }
+
+        private IEnumerator ToastRoutine()
+        {
+            toast.alpha = 1f;
+            yield return new WaitForSecondsRealtime(1.2f);
+            for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime)
+            {
+                toast.alpha = 1f - t / 0.4f;
+                yield return null;
+            }
+            toast.alpha = 0f;
+        }
 
         private void ShowTab(ShopItemType tab)
         {
@@ -85,18 +139,18 @@ namespace NutAway
             if (item.type == ShopItemType.Skin && Economy.Owns(item))
             {
                 Economy.Equip(item);
-                gameUI.ShowToast($"Đã dùng {item.displayName}");
+                ShowToast($"Đã dùng {item.displayName}");
                 return;
             }
 
             if (Economy.TryBuy(item))
             {
-                gameUI.ShowToast($"Đã mua {item.displayName}");
+                ShowToast($"Đã mua {item.displayName}");
                 if (item.type == ShopItemType.Skin) Economy.Equip(item);   // mua skin xong thì dùng luôn
             }
             else
             {
-                gameUI.ShowToast("Không đủ xu");
+                ShowToast("Không đủ xu");
             }
         }
     }

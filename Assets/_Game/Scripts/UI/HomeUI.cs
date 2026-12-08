@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 namespace NutAway
 {
     /// <summary>
-    /// Màn Home (Menu): nút Chơi (level mới nhất) và bản đồ lộ trình (<see cref="LevelMapUI"/>).
+    /// Màn Home (Menu): nút Chơi (level mới nhất) và bản đồ lộ trình 3D (<see cref="LevelMap3D"/>, chạm nút level qua <see cref="MapCamera"/>).
     /// Cài đặt nằm trong <see cref="SettingsPopup"/> (nút bánh răng).
     /// Chọn level nào thì ghi vào LevelProgress.PlayIndex rồi nạp scene Game;
     /// GameManager bên scene Game đọc lại giá trị đó (biến static sống qua việc đổi scene).
