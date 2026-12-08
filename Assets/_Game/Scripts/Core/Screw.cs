@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NutAway
@@ -77,27 +78,48 @@ namespace NutAway
         /// Bắn một khối cầu (SphereCast) từ đầu ốc theo hướng <see cref="Outward"/>.
         /// Kết quả chỉ phụ thuộc hình dạng vật thể, không phụ thuộc góc nhìn của camera.
         /// </summary>
-        public bool IsBlocked()
+        public bool IsBlocked() => ScanBlockers(null);
+
+        /// <summary>
+        /// Ghi vào <paramref name="result"/> mọi mảnh đang nằm trên đường rút ốc.
+        /// Công cụ phân tích level dùng hàm này để biết "ốc này phải chờ những mảnh nào rơi đi trước".
+        /// </summary>
+        public void GetBlockers(List<Piece> result)
         {
+            result.Clear();
+            ScanBlockers(result);
+        }
+
+        /// <param name="result">null: dừng ở mảnh chặn đầu tiên. Khác null: gom hết các mảnh chặn.</param>
+        private bool ScanBlockers(List<Piece> result)
+        {
+            // Trong Editor (không Play) Awake không chạy, nên tự tìm mảnh chứa ốc nếu chưa có.
+            if (_holder == null) _holder = GetComponentInParent<Piece>();
+
             Vector3 dir = Outward;
             Vector3 surface = transform.position + dir * SurfaceDepth;   // điểm trên mặt mảnh
             Vector3 origin = surface + dir * 0.05f;                         // ngay trên đầu ốc
 
+            bool blocked = false;
             var hits = Physics.SphereCastAll(origin, blockRadius, dir, 50f, ~0, QueryTriggerInteraction.Ignore);
             foreach (var hit in hits)
             {
                 var other = hit.collider.GetComponentInParent<Piece>();
                 if (other == null || other == _holder) continue;
 
-                if (hit.distance > 0f) return true;   // có mảnh chắn phía trước trên đường rút
-
+                // distance > 0: có mảnh chắn phía trước trên đường rút.
                 // distance = 0: khối cầu đã chạm collider ngay lúc bắt đầu (mảnh nằm sát bên cạnh).
-                // Chỉ tính là che nếu phần gần nhất của mảnh đó nằm "phía ngoài" mặt mảnh của ốc.
-                // Mảnh nằm ngang hàng hoặc phía sau (ví dụ vách vuông góc ở cạnh) thì không che.
-                Vector3 closest = hit.collider.ClosestPoint(origin);
-                if (Vector3.Dot(closest - surface, dir) > 0.02f) return true;
+                // Khi đó chỉ tính là che nếu phần gần nhất của mảnh đó nằm "phía ngoài" mặt mảnh của ốc;
+                // mảnh nằm ngang hàng hoặc phía sau (ví dụ vách vuông góc ở cạnh) thì không che.
+                bool blocks = hit.distance > 0f ||
+                              Vector3.Dot(hit.collider.ClosestPoint(origin) - surface, dir) > 0.02f;
+                if (!blocks) continue;
+
+                blocked = true;
+                if (result == null) return true;
+                if (!result.Contains(other)) result.Add(other);
             }
-            return false;
+            return blocked;
         }
 
         /// <summary>Rung để báo "không tháo được".</summary>

@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7130949f3d7f9846bb387cd77ac2ca9, type: 3}
+  m_Name: Level_03
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.LevelData
+  pieces:
+  - name: Core
+    shape: 0
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 4, z: 1}
+    color: {r: 0.55, g: 0.57, b: 0.62, a: 1}
+    isCore: 1
+    screws: []
+  - name: Collar0
+    shape: 0
+    position: {x: 0, y: -1.2, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.8, y: 0.3, z: 1.8}
+    color: {r: 0.4, g: 0.62, b: 0.85, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.72, y: 0.050000004, z: -0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 3
+    - localPosition: {x: 0.72, y: 0.050000004, z: -0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 1
+    - localPosition: {x: -0.72, y: 0.050000004, z: 0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 0
+    - localPosition: {x: 0.72, y: 0.050000004, z: 0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 3
+  - name: Collar1
+    shape: 0
+    position: {x: 0, y: 0, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.8, y: 0.3, z: 1.8}
+    color: {r: 0.55, g: 0.78, b: 0.55, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.72, y: 0.050000004, z: -0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 4
+    - localPosition: {x: 0.72, y: 0.050000004, z: -0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 6
+    - localPosition: {x: -0.72, y: 0.050000004, z: 0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 4
+    - localPosition: {x: 0.72, y: 0.050000004, z: 0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 5
+  - name: Collar2
+    shape: 0
+    position: {x: 0, y: 1.2, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.8, y: 0.3, z: 1.8}
+    color: {r: 0.95, g: 0.7, b: 0.35, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.72, y: 0.050000004, z: -0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 1
+    - localPosition: {x: 0.72, y: 0.050000004, z: -0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 5
+    - localPosition: {x: -0.72, y: 0.050000004, z: 0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 1
+    - localPosition: {x: 0.72, y: 0.050000004, z: 0.72}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 2
+  - name: Cap
+    shape: 1
+    position: {x: 0, y: 2.2, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.2, y: 0.4, z: 1.2}
+    color: {r: 0.85, g: 0.35, b: 0.35, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0.3, y: 0.1, z: 0}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 2
+    - localPosition: {x: -0.15, y: 0.1, z: 0.26}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 3
+    - localPosition: {x: -0.15, y: 0.1, z: -0.26}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 0
+  - name: PanelFront
+    shape: 0
+    position: {x: 0, y: 0.6, z: -0.55}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 0.8, z: 0.1}
+    color: {r: 0.93, g: 0.86, b: 0.7, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.3, y: 0, z: 0.05}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 6
+    - localPosition: {x: 0.3, y: 0, z: 0.05}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 2
+  - name: PanelBack
+    shape: 0
+    position: {x: 0, y: -0.6, z: 0.55}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 0.8, z: 0.1}
+    color: {r: 0.93, g: 0.86, b: 0.7, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.3, y: 0, z: -0.05}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 0
+    - localPosition: {x: 0.3, y: 0, z: -0.05}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 5
+  - name: PanelLeft
+    shape: 0
+    position: {x: -0.55, y: 0.6, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 0.1, y: 0.8, z: 1}
+    color: {r: 0.93, g: 0.86, b: 0.7, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0.05, y: 0, z: -0.3}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 6
+    - localPosition: {x: 0.05, y: 0, z: 0.3}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 4
+  boxOrder: 01000000020000000600000005000000040000000300000000000000

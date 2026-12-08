@@ -38,8 +38,14 @@ namespace NutAway
         [Tooltip("Tốc độ quay lúc mới vào level (độ/giây, quanh trục đứng) để người chơi biết là xoay được.")]
         [SerializeField] private float introSpin = 150f;
 
-        [Tooltip("Dịch vật thể xuống dưới bao nhiêu phần chiều cao màn hình (chừa chỗ phía trên cho hộp và khay).")]
-        [SerializeField] private float screenOffsetY = 0.1f;
+        [Tooltip("Phần màn hình phía trên dành cho HUD, hộp và khay (tính theo chiều cao màn hình).")]
+        [SerializeField, Range(0f, 0.6f)] private float safeTop = 0.36f;
+
+        [Tooltip("Phần màn hình phía dưới dành cho thanh booster.")]
+        [SerializeField, Range(0f, 0.4f)] private float safeBottom = 0.12f;
+
+        [Tooltip("Lề hai bên (tính theo chiều rộng màn hình).")]
+        [SerializeField, Range(0f, 0.2f)] private float safeSide = 0.04f;
 
         [Tooltip("Lăn chuột 1 nấc thì zoom bao nhiêu phần trăm.")]
         [SerializeField] private float scrollZoom = 0.1f;
@@ -73,21 +79,28 @@ namespace NutAway
         {
             var renderers = target.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) return;
-            var bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
 
-            // Lấy khoảng cách từ tâm vật thể tới điểm xa nhất làm bán kính, vì vật thể sẽ bị xoay mọi hướng.
+            // Bán kính = khoảng cách từ tâm xoay tới góc xa nhất của vật thể.
+            // Vật thể xoay được mọi hướng, nên coi nó như một quả cầu bán kính này.
             float radius = 0f;
             foreach (var r in renderers)
             {
                 var b = r.bounds;
-                radius = Mathf.Max(radius, Vector3.Distance(target.position, b.center) + b.extents.magnitude);
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    radius = Mathf.Max(radius, Vector3.Distance(target.position, corner));
+                }
             }
 
-            // Màn hình dọc: góc nhìn ngang hẹp hơn góc nhìn dọc, phải tính theo góc nhỏ hơn.
-            float halfV = cam.fieldOfView * 0.5f * Mathf.Deg2Rad;
-            float halfH = Mathf.Atan(Mathf.Tan(halfV) * cam.aspect);
-            _distance = radius / Mathf.Sin(Mathf.Min(halfV, halfH)) * 1.05f;
+            // Quả cầu phải nằm gọn trong vùng trống giữa màn hình (trừ HUD/hộp/khay phía trên và booster phía dưới).
+            // Ở khoảng cách d, màn hình cao 2·d·tan(nửa góc nhìn dọc), rộng bằng chiều cao nhân aspect.
+            float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float usableH = 1f - safeTop - safeBottom;
+            float usableW = 1f - 2f * safeSide;
+            float byHeight = radius / (usableH * tanV);
+            float byWidth = radius / (usableW * tanV * cam.aspect);
+            _distance = Mathf.Max(byHeight, byWidth) * 1.08f;   // thêm chút lề vì phối cảnh làm quả cầu trông to hơn
             _minDistance = _distance * 0.55f;
             _maxDistance = _distance * 1.5f;
             UpdateCamera();
@@ -193,7 +206,9 @@ namespace NutAway
             var t = cam.transform;
             // Camera nhìn thẳng vào tâm vật thể, rồi dịch lên một chút để vật thể nằm thấp hơn giữa màn hình.
             float visibleHeight = 2f * _distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            t.position = target.position - t.forward * _distance + t.up * (visibleHeight * screenOffsetY);
+            // Tâm vùng trống lệch xuống so với giữa màn hình một đoạn (safeTop - safeBottom) / 2.
+            float offsetY = (safeTop - safeBottom) * 0.5f;
+            t.position = target.position - t.forward * _distance + t.up * (visibleHeight * offsetY);
         }
     }
 }

@@ -24,9 +24,11 @@ namespace NutAway
     {
         public static GameManager Instance { get; private set; }
 
+        [SerializeField] private LevelDatabase database;
+        [SerializeField] private LevelLoader loader;
         [SerializeField] private ShopCatalog catalog;
 
-        [Tooltip("Vật thể 3D của level đang chơi.")]
+        [Tooltip("Vật thể 3D của level đang chơi (LevelLoader dựng các mảnh vào đây).")]
         [SerializeField] private PuzzleObject puzzle;
 
         [SerializeField] private BoxQueue boxes;
@@ -39,7 +41,18 @@ namespace NutAway
         /// <summary>Phát ra mỗi khi trạng thái thay đổi.</summary>
         public event Action<GameState> StateChanged;
 
-        private void Awake() => Instance = this;
+        /// <summary>Level đang chơi.</summary>
+        public LevelData CurrentLevel { get; private set; }
+
+        private void Awake()
+        {
+            Instance = this;
+
+            // Dựng level ngay trong Awake để các script khác (ObjectRotator căn camera, BoosterController...)
+            // thấy vật thể đã có sẵn khi tới lượt Start của chúng.
+            CurrentLevel = LevelProgress.TestLevel != null ? LevelProgress.TestLevel : database.Get(LevelProgress.CurrentIndex);
+            loader.Build(CurrentLevel, puzzle);
+        }
 
         private void OnDestroy()
         {
@@ -48,13 +61,13 @@ namespace NutAway
 
         private void Start()
         {
-            // Bước 3D-2: vật thể đặt sẵn trong scene. Bước 3D-3 sẽ dựng nó từ LevelData theo CurrentIndex.
-            if (!puzzle.Validate(out var msg))
-                Debug.LogWarning($"Vật thể {puzzle.name} chưa hợp lệ:\n{msg}");
+            if (!CurrentLevel.Validate(out var msg))
+                Debug.LogWarning($"Level {CurrentLevel.name} chưa hợp lệ:\n{msg}");
 
             ApplySkins();
             boxes.Begin(puzzle.BoxOrder);
-            ui.SetLevel(LevelProgress.CurrentIndex + 1);
+            if (LevelProgress.TestLevel != null) ui.SetTitle($"Test: {CurrentLevel.name}");
+            else ui.SetLevel(LevelProgress.CurrentIndex + 1);
         }
 
         private void OnEnable()
@@ -126,7 +139,8 @@ namespace NutAway
 
         public void NextLevel()
         {
-            LevelProgress.CurrentIndex++;   // lưu lại, tắt game mở lại vẫn ở level mới
+            if (LevelProgress.TestLevel == null)
+                LevelProgress.CurrentIndex++;   // lưu lại, tắt game mở lại vẫn ở level mới
             Restart();
         }
 

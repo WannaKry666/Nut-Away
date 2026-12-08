@@ -9,8 +9,7 @@ namespace NutAway
     /// Vật thể 3D của level: gốc chứa mọi mảnh (Piece), được ObjectRotator xoay.
     /// Nó cũng giữ thứ tự hộp màu của level.
     ///
-    /// Bước 3D-2: vật thể được đặt sẵn trong scene.
-    /// Bước 3D-3: LevelLoader sẽ dựng vật thể này từ file LevelData.
+    /// Lúc chạy game, LevelLoader dựng các mảnh của level vào đây.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class PuzzleObject : MonoBehaviour
@@ -23,6 +22,9 @@ namespace NutAway
 
         public IReadOnlyList<ScrewColor> BoxOrder => boxOrder;
         public Rigidbody Body => GetComponent<Rigidbody>();
+
+        /// <summary>LevelLoader gọi khi dựng level.</summary>
+        public void SetBoxOrder(IEnumerable<ScrewColor> order) => boxOrder = new List<ScrewColor>(order);
 
         /// <summary>Đếm số ốc mỗi màu đang gắn trên vật thể.</summary>
         public Dictionary<ScrewColor, int> CountScrews()
