@@ -16,6 +16,7 @@ namespace NutAway
     ///   Playing → Won
     ///   Playing → Lost → (hồi sinh bằng booster Thêm ô khay) → Playing
     /// Muốn chơi lại từ đầu thì tải lại scene.
+    /// Thắng thì mở khoá level kế tiếp (LevelProgress.Complete).
     ///
     /// Singleton "nhẹ": <c>GameManager.Instance</c> để script khác (ví dụ ScrewInput) hỏi trạng thái.
     /// Mỗi scene chỉ có một GameManager, và nó không tồn tại xuyên qua các scene.
@@ -35,6 +36,10 @@ namespace NutAway
         [SerializeField] private ScrewRouter router;
         [SerializeField] private BoosterController boosters;
         [SerializeField] private GameUI ui;
+        [SerializeField] private ObjectRotator rotator;
+
+        [Tooltip("Tên scene màn Home (phải có trong Build Settings).")]
+        [SerializeField] private string homeScene = "Home";
 
         public GameState State { get; private set; } = GameState.Playing;
 
@@ -44,13 +49,17 @@ namespace NutAway
         /// <summary>Level đang chơi.</summary>
         public LevelData CurrentLevel { get; private set; }
 
+        /// <summary>Số thứ tự (từ 0) của level đang chơi trong LevelDatabase; -1 khi đang Test Play.</summary>
+        public int CurrentIndex { get; private set; } = -1;
+
         private void Awake()
         {
             Instance = this;
 
             // Dựng level ngay trong Awake để các script khác (ObjectRotator căn camera, BoosterController...)
             // thấy vật thể đã có sẵn khi tới lượt Start của chúng.
-            CurrentLevel = LevelProgress.TestLevel != null ? LevelProgress.TestLevel : database.Get(LevelProgress.CurrentIndex);
+            if (LevelProgress.TestLevel != null) CurrentLevel = LevelProgress.TestLevel;
+            else { CurrentIndex = LevelProgress.PlayingIndex; CurrentLevel = database.Get(CurrentIndex); }
             loader.Build(CurrentLevel, puzzle);
         }
 
@@ -67,7 +76,14 @@ namespace NutAway
             ApplySkins();
             boxes.Begin(puzzle.BoxOrder);
             if (LevelProgress.TestLevel != null) ui.SetTitle($"Test: {CurrentLevel.name}");
-            else ui.SetLevel(LevelProgress.CurrentIndex + 1);
+            else ui.SetLevel(CurrentIndex + 1);
+
+            // Level đầu tiên: hiện gợi ý "kéo để xoay" cho tới khi người chơi kéo lần đầu.
+            if (CurrentIndex == 0)
+            {
+                ui.ShowDragHint(true);
+                rotator.DragStarted += HideDragHint;
+            }
         }
 
         private void OnEnable()
@@ -98,6 +114,12 @@ namespace NutAway
                 SetState(GameState.Lost);
         }
 
+        private void HideDragHint()
+        {
+            rotator.DragStarted -= HideDragHint;
+            ui.ShowDragHint(false);
+        }
+
         private void OnAllBoxesDone()
         {
             if (State == GameState.Playing)
@@ -113,12 +135,17 @@ namespace NutAway
             if (s == GameState.Won)
             {
                 int reward = catalog.winReward + (router.MaxTrayUsed == 0 ? catalog.noTrayBonus : 0);
+                if (CurrentIndex >= 0) LevelProgress.Complete(CurrentIndex);   // mở khoá level sau
                 Economy.AddCoins(reward);
                 ui.ShowWin(reward);
+                Sfx.Play(SfxType.Win);
+                Effects.Burst(puzzle.transform.position, Color.white, 80, 1.6f, multicolor: true);   // pháo giấy
             }
             else if (s == GameState.Lost)
             {
                 ui.ShowLose(ReviveText());
+                Sfx.Play(SfxType.Lose);
+                Effects.Shake(0.25f, 0.4f);
             }
         }
 
@@ -139,9 +166,16 @@ namespace NutAway
 
         public void NextLevel()
         {
-            if (LevelProgress.TestLevel == null)
-                LevelProgress.CurrentIndex++;   // lưu lại, tắt game mở lại vẫn ở level mới
+            // Level mới đã được mở khoá lúc thắng (LevelProgress.Complete), ở đây chỉ chọn chơi level kế tiếp.
+            if (LevelProgress.TestLevel == null) LevelProgress.PlayIndex = CurrentIndex + 1;
             Restart();
+        }
+
+        /// <summary>Về màn Home.</summary>
+        public void GoHome()
+        {
+            LevelProgress.TestLevel = null;
+            SceneManager.LoadScene(homeScene);
         }
 
         /// <summary>Nút hồi sinh trên panel thua: dùng booster "Thêm ô khay" rồi chơi tiếp.</summary>

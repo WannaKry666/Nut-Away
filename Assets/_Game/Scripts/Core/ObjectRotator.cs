@@ -53,6 +53,14 @@ namespace NutAway
         /// <summary>Người chơi chạm (không kéo) tại vị trí màn hình này.</summary>
         public event Action<Vector2> Tapped;
 
+        /// <summary>Phát ra khi người chơi bắt đầu kéo để xoay (dùng để tắt gợi ý "kéo để xoay").</summary>
+        public event Action DragStarted;
+
+        /// <summary>ObjectRotator của scene đang chạy (để Effects.Shake tìm được camera).</summary>
+        public static ObjectRotator Current { get; private set; }
+
+        private float _shakeStrength, _shakeTime, _shakeDuration;
+
         public bool IsDragging { get; private set; }
 
         private Quaternion _rotation;
@@ -65,6 +73,7 @@ namespace NutAway
         private void Awake()
         {
             if (cam == null) cam = Camera.main;
+            Current = this;
         }
 
         private void Start()
@@ -146,7 +155,7 @@ namespace NutAway
 
             if (pointer.press.isPressed)
             {
-                if (!IsDragging && (pos - _pressPos).magnitude > tapThreshold) IsDragging = true;
+                if (!IsDragging && (pos - _pressPos).magnitude > tapThreshold) { IsDragging = true; DragStarted?.Invoke(); }
                 if (IsDragging)
                 {
                     Vector2 deg = (pos - _lastPos) * degreesPerScreen / Screen.height;
@@ -163,6 +172,18 @@ namespace NutAway
                 _pressed = false;
                 IsDragging = false;
             }
+        }
+
+        /// <summary>Rung camera trong <paramref name="duration"/> giây.</summary>
+        public void Shake(float strength, float duration)
+        {
+            _shakeStrength = Mathf.Max(strength, _shakeTime > 0f ? _shakeStrength : 0f);
+            _shakeDuration = _shakeTime = Mathf.Max(duration, 0.01f);
+        }
+
+        private void OnDestroy()
+        {
+            if (Current == this) Current = null;
         }
 
         /// <summary>Chụm/mở 2 ngón để zoom. Trả về true nếu đang có 2 ngón trên màn hình.</summary>
@@ -209,6 +230,14 @@ namespace NutAway
             // Tâm vùng trống lệch xuống so với giữa màn hình một đoạn (safeTop - safeBottom) / 2.
             float offsetY = (safeTop - safeBottom) * 0.5f;
             t.position = target.position - t.forward * _distance + t.up * (visibleHeight * offsetY);
+
+            // Rung: lệch ngẫu nhiên, nhỏ dần về 0 trong thời gian rung.
+            if (_shakeTime > 0f)
+            {
+                _shakeTime -= Time.deltaTime;
+                float k = Mathf.Clamp01(_shakeTime / _shakeDuration);
+                t.position += (t.right * UnityEngine.Random.Range(-1f, 1f) + t.up * UnityEngine.Random.Range(-1f, 1f)) * _shakeStrength * k;
+            }
         }
     }
 }

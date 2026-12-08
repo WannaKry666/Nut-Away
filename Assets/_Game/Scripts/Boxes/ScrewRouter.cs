@@ -79,7 +79,7 @@ namespace NutAway
             {
                 MaxTrayUsed = Mathf.Max(MaxTrayUsed, tray.Count);
                 _flying++;
-                screw.Unscrew(slot, () => { _flying--; FlushTray(); });
+                screw.Unscrew(slot, () => { _flying--; Sfx.Play(SfxType.Tray); FlushTray(); });
                 if (usingHammer) ConsumeHammer();
                 return;
             }
@@ -91,6 +91,8 @@ namespace NutAway
         private void ConsumeHammer()
         {
             HammerArmed = false;
+            Sfx.Play(SfxType.Hammer);
+            Effects.Shake(0.12f, 0.2f);
             HammerUsed?.Invoke();
         }
 

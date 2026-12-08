@@ -87,6 +87,7 @@ GameObject:
   - component: {fileID: 1141252792973534414}
   - component: {fileID: 6238554658753009673}
   - component: {fileID: 1288938199730902736}
+  - component: {fileID: 3962864974558865360}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -196,6 +197,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3962864974558865360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3345238590931328861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cac19a5327a9714481ac8a4c637603b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonSfx
 --- !u!1 &6014033278879882271
 GameObject:
   m_ObjectHideFlags: 0

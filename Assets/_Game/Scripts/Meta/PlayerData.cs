@@ -20,10 +20,11 @@ namespace NutAway
     {
         public int version = 1;
         public int coins = 100;
-        public int levelIndex;
+        public int levelIndex;            // level cao nhất đã mở khoá (chơi tới đâu)
         public int[] boosters = { 1, 1, 1 };
         public List<string> ownedItems = new List<string>();
         public string screwSkinId = "";
         public string plateSkinId = "";   // skin của mảnh (Piece). Giữ tên cũ để file lưu cũ vẫn đọc được.
+        public bool soundOn = true;       // file lưu cũ không có field này thì JsonUtility giữ giá trị mặc định true
     }
 }

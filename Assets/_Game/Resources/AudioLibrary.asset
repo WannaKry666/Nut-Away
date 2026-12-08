@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f17c68da8c54fa408209e7fcad86db0, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.AudioLibrary
+  entries:
+  - type: 0
+    clip: {fileID: 8300000, guid: a238617acd58acc41a814f3bde6773d9, type: 3}
+    volume: 1
+  - type: 1
+    clip: {fileID: 8300000, guid: de966917109a726428c8f985eb77c64d, type: 3}
+    volume: 1
+  - type: 2
+    clip: {fileID: 8300000, guid: 32e5b205a8df29f4eb8fc2a780903d39, type: 3}
+    volume: 1
+  - type: 3
+    clip: {fileID: 8300000, guid: c514ea36b2688e64581675c666c9a8a0, type: 3}
+    volume: 1
+  - type: 4
+    clip: {fileID: 8300000, guid: e545236147cf3df4eb21ade965c321e6, type: 3}
+    volume: 1
+  - type: 5
+    clip: {fileID: 8300000, guid: 93f019cf4186af3488babda4c88f7324, type: 3}
+    volume: 1
+  - type: 6
+    clip: {fileID: 8300000, guid: 5da205a239e1fc84792c130752e49319, type: 3}
+    volume: 1
+  - type: 7
+    clip: {fileID: 8300000, guid: 926682153c5c1c7449e8a7c8da589b68, type: 3}
+    volume: 1
+  - type: 8
+    clip: {fileID: 8300000, guid: b69cb5bf65a5a884d862c052dfea2ee0, type: 3}
+    volume: 1
+  - type: 9
+    clip: {fileID: 8300000, guid: 5fa37eb8683ac7949b79b40e99c90117, type: 3}
+    volume: 1

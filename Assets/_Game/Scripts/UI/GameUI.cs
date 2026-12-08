@@ -20,6 +20,7 @@ namespace NutAway
         [SerializeField] private TMP_Text reviveLabel;
         [SerializeField] private CanvasGroup toast;
         [SerializeField] private TMP_Text toastText;
+        [SerializeField] private GameObject dragHint;
 
         private Coroutine _toastRoutine;
 
@@ -28,6 +29,7 @@ namespace NutAway
             winPanel.SetActive(false);
             losePanel.SetActive(false);
             toast.alpha = 0f;
+            if (dragHint != null) dragHint.SetActive(false);
         }
 
         public void SetLevel(int levelNumber) => levelText.text = $"Level {levelNumber}";
@@ -48,6 +50,12 @@ namespace NutAway
         }
 
         public void HideLose() => losePanel.SetActive(false);
+
+        /// <summary>Gợi ý "kéo để xoay" ở level đầu.</summary>
+        public void ShowDragHint(bool show)
+        {
+            if (dragHint != null) dragHint.SetActive(show);
+        }
 
         /// <summary>Hiện một dòng thông báo ngắn rồi mờ dần.</summary>
         public void ShowToast(string message)

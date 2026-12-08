@@ -57,9 +57,12 @@ namespace NutAway
         public void NotifyArrived()
         {
             _arrived++;
+            Sfx.Play(SfxType.Drop, 1f + 0.12f * (_arrived - 1));   // mỗi ốc sau kêu cao hơn một chút
             if (_arrived >= Capacity)
             {
                 IsOpen = false;
+                Sfx.Play(SfxType.BoxDone);
+                Effects.Burst(transform.position, color.ToColor(), 16, transform.lossyScale.x);
                 Full?.Invoke(this);
             }
         }

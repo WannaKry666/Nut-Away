@@ -138,7 +138,9 @@ namespace NutAway
         /// <summary>Rung để báo "không tháo được".</summary>
         public void Shake()
         {
-            if (!_shaking && !IsMoving) StartCoroutine(ShakeRoutine());
+            if (_shaking || IsMoving) return;
+            Sfx.Play(SfxType.Blocked);
+            StartCoroutine(ShakeRoutine());
         }
 
         /// <summary>
@@ -183,6 +185,7 @@ namespace NutAway
         {
             IsMoving = true;
             GetComponent<Collider>().enabled = false;
+            Sfx.Play(SfxType.Unscrew, UnityEngine.Random.Range(0.95f, 1.08f));
 
             // 1) Tách khỏi mảnh: bỏ quan hệ cha con rồi báo cho mảnh biết.
             //    worldPositionStays = true để ốc giữ nguyên vị trí trên màn hình.
