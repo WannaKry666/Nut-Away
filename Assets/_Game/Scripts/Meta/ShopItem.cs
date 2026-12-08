@@ -3,7 +3,7 @@ using UnityEngine;
 namespace NutAway
 {
     public enum ShopItemType { Booster, Skin }
-    public enum SkinTarget { Screw, Plate }
+    public enum SkinTarget { Screw, Piece }
 
     /// <summary>
     /// Một món trong shop, định nghĩa bằng ScriptableObject để thêm/sửa món hàng mà không cần sửa code.

@@ -21,7 +21,7 @@ namespace NutAway
     /// Mảnh lõi (isCore) không có ốc và không bao giờ rơi.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class Piece : MonoBehaviour, IScrewHolder
+    public class Piece : MonoBehaviour
     {
         [SerializeField] private PieceShape shape = PieceShape.Box;
 

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace NutAway
 {
     /// <summary>
-    /// Một con ốc gắn trên mảnh 3D (Piece) hoặc ván 2D cũ (Plate).
+    /// Một con ốc gắn trên một mảnh (Piece) của vật thể 3D.
     /// Ốc chỉ lo phần "thân mình": có bị che không, cách rung, cách bay.
     /// Việc bay đi đâu (vào hộp hay vào khay) do ScrewRouter quyết định.
     ///
@@ -37,7 +37,7 @@ namespace NutAway
         [Tooltip("Tốc độ bay (đơn vị/giây) khi tới hộp hoặc khay.")]
         [SerializeField] private float flySpeed = 14f;
 
-        private IScrewHolder _holder;
+        private Piece _holder;
         private bool _shaking;
 
         public ScrewColor Color => color;
@@ -48,12 +48,12 @@ namespace NutAway
         /// <summary>Đang bay. Trong lúc bay, không thể bị chuyển đi nơi khác.</summary>
         public bool IsMoving { get; private set; }
 
-        /// <summary>Hướng rút ốc ra (thế giới). Ốc 2D không xoay thì đây là hướng về camera (-Z).</summary>
+        /// <summary>Hướng rút ốc ra (toạ độ thế giới).</summary>
         public Vector3 Outward => -transform.forward;
 
         private void Awake()
         {
-            _holder = GetComponentInParent<IScrewHolder>();
+            _holder = GetComponentInParent<Piece>();
             ApplyColor();
         }
 
@@ -65,7 +65,7 @@ namespace NutAway
             ApplyColor();
         }
 
-        /// <summary>LevelLoader gọi sau khi Instantiate để gán màu.</summary>
+        /// <summary>Gán màu sau khi tạo ốc (Level Editor, LevelLoader).</summary>
         public void Setup(ScrewColor newColor)
         {
             color = newColor;
@@ -86,8 +86,8 @@ namespace NutAway
             var hits = Physics.SphereCastAll(origin, blockRadius, dir, 50f, ~0, QueryTriggerInteraction.Ignore);
             foreach (var hit in hits)
             {
-                var other = hit.collider.GetComponentInParent<IScrewHolder>();
-                if (other == null || ReferenceEquals(other, _holder)) continue;
+                var other = hit.collider.GetComponentInParent<Piece>();
+                if (other == null || other == _holder) continue;
 
                 if (hit.distance > 0f) return true;   // có mảnh chắn phía trước trên đường rút
 
@@ -152,7 +152,7 @@ namespace NutAway
             // 1) Tách khỏi mảnh: bỏ quan hệ cha con rồi báo cho mảnh biết.
             //    worldPositionStays = true để ốc giữ nguyên vị trí trên màn hình.
             transform.SetParent(null, true);
-            _holder?.RemoveScrew(this);
+            if (_holder != null) _holder.RemoveScrew(this);
 
             // 2) Vặn ra: vừa xoay quanh trục ốc vừa rút ra theo hướng Outward.
             Vector3 dir = Outward;
@@ -178,18 +178,24 @@ namespace NutAway
             var cam = Camera.main;
             Vector3 from = transform.position;
             Quaternion fromRot = transform.rotation;
+            // Hộp và khay gắn vào camera và được thu nhỏ (xem CameraRig trong scene),
+            // nên ốc phải đổi dần kích thước cho khớp với chỗ đến, tránh bị "giật" to/nhỏ lúc tới nơi.
+            Vector3 fromScale = transform.localScale;
+            Vector3 toScale = target.lossyScale;
             float duration = Mathf.Clamp(Vector3.Distance(from, target.position) / flySpeed, 0.2f, 0.6f);
 
             for (float t = 0; t < duration; t += Time.deltaTime)
             {
                 float k = t / duration;
                 k = k * k * (3f - 2f * k);                       // smoothstep: chậm - nhanh - chậm
+                Vector3 scale = Vector3.Lerp(fromScale, toScale, k);
                 Vector3 p = Vector3.Lerp(from, target.position, k);
-                // Bay "nổi" lên phía camera để không bị vật thể che.
+                // Bay "nổi" lên phía camera để không bị vật thể che. Độ nổi tỉ lệ với kích thước ốc.
                 Vector3 toCam = cam != null ? (cam.transform.position - p).normalized : Vector3.back;
-                p += toCam * Mathf.Sin(k * Mathf.PI) * 1f;
+                p += toCam * Mathf.Sin(k * Mathf.PI) * scale.x;
                 transform.position = p;
                 transform.rotation = Quaternion.Slerp(fromRot, target.rotation, k);
+                transform.localScale = scale;
                 yield return null;
             }
 
@@ -197,6 +203,7 @@ namespace NutAway
             transform.SetParent(target, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
+            transform.localScale = Vector3.one;
             IsMoving = false;
             onArrived?.Invoke();
         }

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopItem
   id: booster.hammer.3
   displayName: "B\xFAa x3"
-  description: "Th\xE1o \u0111\u01B0\u1EE3c c\u1EA3 \u1ED1c \u0111ang b\u1ECB v\xE1n
-    che."
+  description: "Th\xE1o \u0111\u01B0\u1EE3c c\u1EA3 \u1ED1c b\u1ECB m\u1EA3nh kh\xE1c
+    ch\u1EB7n."
   price: 200
   type: 0
   booster: 1

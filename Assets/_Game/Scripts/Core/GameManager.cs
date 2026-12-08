@@ -24,18 +24,17 @@ namespace NutAway
     {
         public static GameManager Instance { get; private set; }
 
-        [SerializeField] private LevelDatabase database;
         [SerializeField] private ShopCatalog catalog;
-        [SerializeField] private LevelLoader loader;
+
+        [Tooltip("Vật thể 3D của level đang chơi.")]
+        [SerializeField] private PuzzleObject puzzle;
+
         [SerializeField] private BoxQueue boxes;
         [SerializeField] private ScrewRouter router;
         [SerializeField] private BoosterController boosters;
         [SerializeField] private GameUI ui;
 
         public GameState State { get; private set; } = GameState.Playing;
-
-        /// <summary>Level đang chơi.</summary>
-        public LevelData CurrentLevel { get; private set; }
 
         /// <summary>Phát ra mỗi khi trạng thái thay đổi.</summary>
         public event Action<GameState> StateChanged;
@@ -49,18 +48,13 @@ namespace NutAway
 
         private void Start()
         {
-            // Level Editor có thể gán TestLevel để chơi thử một level bất kỳ.
-            int index = LevelProgress.CurrentIndex;
-            CurrentLevel = LevelProgress.TestLevel != null ? LevelProgress.TestLevel : database.Get(index);
+            // Bước 3D-2: vật thể đặt sẵn trong scene. Bước 3D-3 sẽ dựng nó từ LevelData theo CurrentIndex.
+            if (!puzzle.Validate(out var msg))
+                Debug.LogWarning($"Vật thể {puzzle.name} chưa hợp lệ:\n{msg}");
 
-            if (!CurrentLevel.Validate(out var msg))
-                Debug.LogWarning($"Level {CurrentLevel.name} chưa hợp lệ:\n{msg}");
-
-            loader.Build(CurrentLevel);
             ApplySkins();
-            boxes.Begin(CurrentLevel.boxOrder);
-            if (LevelProgress.TestLevel != null) ui.SetTitle($"Test: {CurrentLevel.name}");
-            else ui.SetLevel(index + 1);
+            boxes.Begin(puzzle.BoxOrder);
+            ui.SetLevel(LevelProgress.CurrentIndex + 1);
         }
 
         private void OnEnable()
@@ -78,9 +72,9 @@ namespace NutAway
         private void ApplySkins()
         {
             var screwSkin = catalog.EquippedSkin(SkinTarget.Screw);
-            var plateSkin = catalog.EquippedSkin(SkinTarget.Plate);
-            LevelLoader.ApplySkins(screwSkin != null ? screwSkin.material : null,
-                                   plateSkin != null ? plateSkin.material : null);
+            var pieceSkin = catalog.EquippedSkin(SkinTarget.Piece);
+            PuzzleObject.ApplySkins(screwSkin != null ? screwSkin.material : null,
+                                    pieceSkin != null ? pieceSkin.material : null);
         }
 
         // Kiểm tra thua ở cuối mỗi frame, sau khi mọi Update và coroutine đã chạy xong.
@@ -132,8 +126,7 @@ namespace NutAway
 
         public void NextLevel()
         {
-            if (LevelProgress.TestLevel == null)
-                LevelProgress.CurrentIndex++;   // lưu lại, tắt game mở lại vẫn ở level mới
+            LevelProgress.CurrentIndex++;   // lưu lại, tắt game mở lại vẫn ở level mới
             Restart();
         }
 

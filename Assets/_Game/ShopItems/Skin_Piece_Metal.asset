@@ -10,15 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3947fd3638475154cb992b880366e0c5, type: 3}
-  m_Name: Skin_Plate_Wood
+  m_Name: Skin_Piece_Metal
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopItem
-  id: skin.plate.wood
-  displayName: "V\xE1n g\u1ED7"
-  description: "M\u1EB7c \u0111\u1ECBnh."
-  price: 0
+  id: skin.plate.metal
+  displayName: "M\u1EA3nh kim lo\u1EA1i"
+  description: "T\u1EA5m kim lo\u1EA1i ch\u1EAFc ch\u1EAFn."
+  price: 300
   type: 1
   booster: 0
   amount: 1
   skinTarget: 1
-  material: {fileID: 2100000, guid: 3ead21f197d273f44b4dbf20020cda35, type: 2}
-  previewColor: {r: 0.9, g: 0.72, b: 0.48, a: 1}
+  material: {fileID: 2100000, guid: ca98cd480ae6dac4dbfa507b703a8708, type: 2}
+  previewColor: {r: 0.7, g: 0.74, b: 0.8, a: 1}

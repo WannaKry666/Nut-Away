@@ -28,7 +28,7 @@ namespace NutAway
 
         [SerializeField] private float moveTime = 0.35f;
 
-        // Thứ tự màu của các hộp, lấy từ LevelData qua Begin().
+        // Thứ tự màu của các hộp, lấy từ PuzzleObject qua Begin().
         private List<ScrewColor> queue = new List<ScrewColor>();
 
         private ScrewBox[] _activeArr;       // hộp ở mỗi chỗ (null nếu trống); phần tử cuối là chỗ hộp phụ
@@ -61,7 +61,7 @@ namespace NutAway
             }
         }
 
-        /// <summary>GameManager gọi khi bắt đầu level, truyền vào thứ tự hộp lấy từ LevelData.</summary>
+        /// <summary>GameManager gọi khi bắt đầu level, truyền vào thứ tự hộp của level.</summary>
         public void Begin(IEnumerable<ScrewColor> order)
         {
             queue = new List<ScrewColor>(order);
@@ -109,12 +109,16 @@ namespace NutAway
 
         private void SpawnBox(int index, Transform anchor, ScrewColor c, string name)
         {
-            var box = Instantiate(boxPrefab, anchor.position + Vector3.up * offscreenOffset, anchor.rotation, transform);
+            // Tính theo toạ độ local của BoxQueue: BoxQueue gắn vào camera nên vị trí thế giới thay đổi khi zoom.
+            Vector3 target = transform.InverseTransformPoint(anchor.position);
+            var box = Instantiate(boxPrefab, transform);
+            box.transform.localPosition = target + Vector3.up * offscreenOffset;
+            box.transform.rotation = anchor.rotation;
             box.name = name;
             box.Setup(c);
             box.Full += OnBoxFull;
             _active[index] = box;
-            StartCoroutine(MoveIn(box, anchor.position));
+            StartCoroutine(MoveIn(box, target));
         }
 
         private IEnumerator MoveIn(ScrewBox box, Vector3 target)
@@ -138,7 +142,7 @@ namespace NutAway
             _inTransit++;
             // Chờ một nhịp để người chơi kịp thấy hộp đầy.
             yield return new WaitForSeconds(0.15f);
-            yield return Move(box.transform, box.transform.position + Vector3.up * offscreenOffset);
+            yield return Move(box.transform, box.transform.localPosition + Vector3.up * offscreenOffset);
             Destroy(box.gameObject);   // ốc là con của hộp nên bị xoá cùng
 
             if (index != ExtraIndex) SpawnNext(index);   // chỗ hộp phụ không được thay hộp mới
@@ -148,18 +152,18 @@ namespace NutAway
                 AllBoxesDone?.Invoke();
         }
 
-        // Di chuyển có "ease out": nhanh lúc đầu, chậm dần khi tới nơi.
+        // Di chuyển (toạ độ local) có "ease out": nhanh lúc đầu, chậm dần khi tới nơi.
         private IEnumerator Move(Transform t, Vector3 to)
         {
-            Vector3 from = t.position;
+            Vector3 from = t.localPosition;
             for (float time = 0; time < moveTime; time += Time.deltaTime)
             {
                 float k = time / moveTime;
                 k = 1f - (1f - k) * (1f - k);
-                t.position = Vector3.LerpUnclamped(from, to, k);
+                t.localPosition = Vector3.LerpUnclamped(from, to, k);
                 yield return null;
             }
-            t.position = to;
+            t.localPosition = to;
         }
     }
 }

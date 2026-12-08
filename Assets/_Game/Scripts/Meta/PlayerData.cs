@@ -24,6 +24,6 @@ namespace NutAway
         public int[] boosters = { 1, 1, 1 };
         public List<string> ownedItems = new List<string>();
         public string screwSkinId = "";
-        public string plateSkinId = "";
+        public string plateSkinId = "";   // skin của mảnh (Piece). Giữ tên cũ để file lưu cũ vẫn đọc được.
     }
 }
