@@ -26,5 +26,8 @@ namespace NutAway
         public string screwSkinId = "";
         public string plateSkinId = "";   // skin của mảnh (Piece). Giữ tên cũ để file lưu cũ vẫn đọc được.
         public bool soundOn = true;       // file lưu cũ không có field này thì JsonUtility giữ giá trị mặc định true
+        public bool musicOn = true;       // nhạc nền
+        public bool vibrationOn = true;   // rung điện thoại
+        public bool vfxOn = true;         // hạt nổ, pháo giấy, rung camera
     }
 }

@@ -29,6 +29,7 @@ namespace NutAway
         private void HandleTap(Vector2 screenPos)
         {
             // Chỉ nhận thao tác khi đang chơi (đã thắng/thua thì thôi).
+            if (GameManager.Paused) return;
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
 
             var screw = PickScrew(cam.ScreenPointToRay(screenPos));

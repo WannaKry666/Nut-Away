@@ -36,6 +36,11 @@ namespace NutAway
             [Range(0f, 1f)] public float volume = 1f;
         }
 
+
+        [Header("Nhạc nền")]
+        public AudioClip music;
+        [Range(0f, 1f)] public float musicVolume = 0.35f;
+
         public List<Entry> entries = new List<Entry>();
 
         public Entry Get(SfxType type) => entries.Find(e => e.type == type);

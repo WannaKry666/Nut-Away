@@ -18,7 +18,7 @@ namespace NutAway
         /// <param name="scale">Nhân kích thước và tốc độ hạt (hộp/khay ở gần camera nên cần hạt nhỏ hơn).</param>
         public static void Burst(Vector3 position, Color color, int count = 20, float scale = 1f, bool multicolor = false)
         {
-            if (!Application.isPlaying || !EnsureCreated()) return;
+            if (!Application.isPlaying || !Settings.Vfx || !EnsureCreated()) return;
 
             var main = _system.main;
             var p = new ParticleSystem.EmitParams
@@ -40,6 +40,7 @@ namespace NutAway
         /// <summary>Rung camera nhẹ (ObjectRotator đang điều khiển camera sẽ cộng thêm độ rung).</summary>
         public static void Shake(float strength = 0.15f, float duration = 0.25f)
         {
+            if (!Settings.Vfx) return;
             if (ObjectRotator.Current != null) ObjectRotator.Current.Shake(strength, duration);
         }
 

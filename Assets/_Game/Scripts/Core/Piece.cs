@@ -141,6 +141,7 @@ namespace NutAway
                 Sfx.Play(SfxType.PieceFall, Random.Range(0.9f, 1.1f));
                 Effects.Burst(transform.position, color, 24);
                 Effects.Shake(0.08f, 0.15f);
+                Haptics.Vibrate();
                 // Văng nhẹ ra ngoài (ra xa tâm vật thể) cho đẹp mắt.
                 Vector3 away = owner != null ? (transform.position - owner.position).normalized : Vector3.zero;
                 _rb.AddForce(away * 2f + Vector3.up * 1f, ForceMode.Impulse);

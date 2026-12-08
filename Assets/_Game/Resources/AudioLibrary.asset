@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f17c68da8c54fa408209e7fcad86db0, type: 3}
   m_Name: AudioLibrary
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.AudioLibrary
+  music: {fileID: 8300000, guid: 404642b7227a01a4189bfd152a207985, type: 3}
+  musicVolume: 0.35
   entries:
   - type: 0
     clip: {fileID: 8300000, guid: a238617acd58acc41a814f3bde6773d9, type: 3}

@@ -74,9 +74,74 @@ namespace NutAway.EditorTools
             // Thua: ba nốt đi xuống.
             Write(SfxType.Lose, 0.8f, (t, k) => Arpeggio(new[] { 392f, 330f, 262f }, t, 0.8f, square: true) * 0.22f);
 
+            WriteMusic(rng);
+
             AssetDatabase.Refresh();
             BuildLibrary();
             Debug.Log("Đã tạo âm thanh trong " + AudioFolder);
+        }
+
+        // ------------------------------------------------------------------
+        // Nhạc nền: 8 ô nhịp, vòng hợp âm C - Am - F - G lặp 2 lần, 100 nhịp/phút (~19 giây).
+        // Ba lớp: pad (hợp âm ngân nhẹ), bass (nốt gốc mỗi nửa ô nhịp), giai điệu ngũ cung (móc đơn),
+        // thêm tiếng "tsk" nhẹ ở phách lẻ. Mọi nốt tắt hẳn trước cuối bài nên vòng lặp nối liền không bị "tách".
+        // ------------------------------------------------------------------
+        private const string MusicPath = AudioFolder + "/music_loop.wav";
+
+        private static void WriteMusic(System.Random rng)
+        {
+            const float bpm = 100f;
+            const int bars = 8;
+            float beat = 60f / bpm;
+            float eighth = beat / 2f;
+            float seconds = bars * 4 * beat;
+
+            float[] roots = { 130.81f, 110f, 87.31f, 98f };   // C3, A2, F2, G2
+            float[][] chords =
+            {
+                new[] { 261.63f, 329.63f, 392f },    // C
+                new[] { 220f, 261.63f, 329.63f },    // Am
+                new[] { 174.61f, 220f, 261.63f },    // F
+                new[] { 196f, 246.94f, 293.66f },    // G
+            };
+            float[] scale = { 523.25f, 587.33f, 659.26f, 783.99f, 880f, 1046.5f, 1174.66f, 1318.51f };   // Đô ngũ cung
+
+            // Soạn giai điệu trước: mỗi móc đơn một nốt (-1 = nghỉ), đi lên/xuống từng bước nhỏ cho mượt.
+            int steps = bars * 8;
+            var melody = new int[steps];
+            int idx = 2;
+            for (int i = 0; i < steps; i++)
+            {
+                bool offBeat = i % 2 == 1;
+                if (rng.NextDouble() < (offBeat ? 0.55 : 0.15) || i >= steps - 2) { melody[i] = -1; continue; }
+                idx = Mathf.Clamp(idx + rng.Next(-2, 3), 0, scale.Length - 1);
+                melody[i] = idx;
+            }
+
+            WriteFile(MusicPath, seconds, (t, k) =>
+            {
+                int bar = Mathf.Min((int)(t / (4 * beat)), bars - 1);
+                int chord = bar % 4;
+                float barK = (t - bar * 4 * beat) / (4 * beat);
+
+                float pad = 0f;
+                foreach (float f in chords[chord]) pad += Sine(f, t) + Sine(f * 2f, t) * 0.15f;
+                pad *= Envelope(barK, 0.2f, 0.3f) * 0.06f;
+
+                float halfBar = 2 * beat;
+                float tb = t % halfBar;
+                float bass = (Sine(roots[chord], t) + Sine(roots[chord] * 2f, t) * 0.3f) * Decay(tb / halfBar, 4f) * Mathf.Min(1f, tb * 200f) * 0.22f;
+
+                int e = Mathf.Min((int)(t / eighth), steps - 1);
+                float te = t - e * eighth;
+                float lead = 0f;
+                if (melody[e] >= 0)
+                    lead = Bell(scale[melody[e]], t) * Mathf.Exp(-te * 5f) * Mathf.Min(1f, te * 300f) * 0.13f;
+
+                float hat = (e % 2 == 1) ? Noise(rng) * Mathf.Exp(-te * 90f) * 0.035f : 0f;
+
+                return pad + bass + lead + hat;
+            });
         }
 
         // ------------------------------------------------------------------
@@ -113,6 +178,9 @@ namespace NutAway.EditorTools
         // Ghi file WAV (PCM 16-bit, 1 kênh).
         // ------------------------------------------------------------------
         private static void Write(SfxType type, float seconds, Func<float, float, float> generator)
+            => WriteFile(PathOf(type), seconds, generator);
+
+        private static void WriteFile(string path, float seconds, Func<float, float, float> generator)
         {
             int count = Mathf.CeilToInt(seconds * Rate);
             var samples = new short[count];
@@ -126,7 +194,7 @@ namespace NutAway.EditorTools
                 samples[i] = (short)(v * short.MaxValue);
             }
 
-            using var w = new BinaryWriter(File.Create(PathOf(type)));
+            using var w = new BinaryWriter(File.Create(path));
             int dataBytes = count * 2;
             w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + dataBytes);
             w.Write(new[] { 'W', 'A', 'V', 'E' });
@@ -158,6 +226,7 @@ namespace NutAway.EditorTools
                 if (entry == null) { entry = new AudioLibrary.Entry { type = type }; lib.entries.Add(entry); }
                 entry.clip = clip;   // giữ nguyên âm lượng đã chỉnh tay nếu có
             }
+            lib.music = AssetDatabase.LoadAssetAtPath<AudioClip>(MusicPath);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
         }

@@ -117,6 +117,9 @@ namespace NutAway
 
         private void Update()
         {
+            // Game tạm dừng (popup Cài đặt đang mở): bỏ thao tác đang dở, không xoay.
+            if (GameManager.Paused) { _pressed = false; IsDragging = false; _velocity = Vector2.zero; return; }
+
             if (!HandlePinch()) HandlePointer();
             HandleScroll();
 

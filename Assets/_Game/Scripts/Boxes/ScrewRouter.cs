@@ -93,6 +93,7 @@ namespace NutAway
             HammerArmed = false;
             Sfx.Play(SfxType.Hammer);
             Effects.Shake(0.12f, 0.2f);
+            Haptics.Vibrate();
             HammerUsed?.Invoke();
         }
 

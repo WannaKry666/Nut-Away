@@ -17,12 +17,8 @@ namespace NutAway
         private static AudioSource[] _sources;
         private static int _next;
 
-        /// <summary>Bật/tắt âm thanh, lưu vào file save.</summary>
-        public static bool Enabled
-        {
-            get => SaveSystem.Data.soundOn;
-            set { SaveSystem.Data.soundOn = value; SaveSystem.Save(); }
-        }
+        /// <summary>Bật/tắt hiệu ứng âm thanh (đọc từ <see cref="Settings.Sound"/>).</summary>
+        public static bool Enabled => Settings.Sound;
 
         public static void Play(SfxType type, float pitch = 1f, float volume = 1f)
         {

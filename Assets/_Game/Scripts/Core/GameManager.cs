@@ -25,6 +25,9 @@ namespace NutAway
     {
         public static GameManager Instance { get; private set; }
 
+        /// <summary>Đang mở popup Cài đặt: thời gian dừng, không nhận thao tác xoay/chạm.</summary>
+        public static bool Paused { get; private set; }
+
         [SerializeField] private LevelDatabase database;
         [SerializeField] private LevelLoader loader;
         [SerializeField] private ShopCatalog catalog;
@@ -66,10 +69,13 @@ namespace NutAway
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if (Paused) SetPaused(false);   // rời scene khi đang dừng thì trả lại thời gian bình thường
         }
 
         private void Start()
         {
+            Music.Ensure();
+
             if (!CurrentLevel.Validate(out var msg))
                 Debug.LogWarning($"Level {CurrentLevel.name} chưa hợp lệ:\n{msg}");
 
@@ -146,6 +152,7 @@ namespace NutAway
                 ui.ShowLose(ReviveText());
                 Sfx.Play(SfxType.Lose);
                 Effects.Shake(0.25f, 0.4f);
+                Haptics.Vibrate();
             }
         }
 
@@ -161,6 +168,7 @@ namespace NutAway
 
         public void Restart()
         {
+            SetPaused(false);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -174,9 +182,20 @@ namespace NutAway
         /// <summary>Về màn Home.</summary>
         public void GoHome()
         {
+            SetPaused(false);
             LevelProgress.TestLevel = null;
             SceneManager.LoadScene(homeScene);
         }
+
+        /// <summary>Tạm dừng / chơi tiếp (popup Cài đặt gọi).</summary>
+        public static void SetPaused(bool paused)
+        {
+            Paused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Paused = false;
 
         /// <summary>Nút hồi sinh trên panel thua: dùng booster "Thêm ô khay" rồi chơi tiếp.</summary>
         public void Revive()
