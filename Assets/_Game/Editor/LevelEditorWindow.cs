@@ -32,8 +32,8 @@ namespace NutAway.EditorTools
             new Color(0.55f, 0.78f, 0.55f), new Color(0.98f, 0.83f, 0.30f), new Color(0.95f, 0.60f, 0.30f),
             new Color(0.60f, 0.50f, 0.80f), new Color(0.55f, 0.57f, 0.62f),
         };
-        private static readonly string[] DifficultyNames = { "Dễ", "Vừa", "Khó" };
-        private static readonly int[] DifficultyTray = { 0, 2, 3 };   // số ô khay mục tiêu
+        private static readonly string[] DifficultyNames = { "Dễ", "Vừa", "Khó", "Rất khó", "Cực khó" };
+        private static readonly int[] DifficultyTray = { 0, 1, 2, 3, 4 };   // khay tối thiểu khi chơi hoàn hảo (LevelSolver)
 
         [SerializeField] private LevelData _level;
         [SerializeField] private PieceShape _newShape = PieceShape.Box;
@@ -41,11 +41,16 @@ namespace NutAway.EditorTools
         [SerializeField] private int _newColor;
         [SerializeField] private bool _newCore;
         [SerializeField] private bool _placeMode;
+        [SerializeField] private bool _voxelMode;      // chế độ vẽ voxel: click thêm ô, Shift + click xoá ô
+        [SerializeField] private bool _mirrorX = true; // vẽ đối xứng qua mặt x = 0 (local của mảnh)
         [SerializeField] private ScrewColor _brush = ScrewColor.Red;
         [SerializeField] private bool _showBlocked = true;
         [SerializeField] private int _difficulty = 1;
         [SerializeField] private string _report = "";
         [SerializeField] private MessageType _reportType = MessageType.Info;
+        [SerializeField] private bool _showSolution = true;
+        [SerializeField] private bool _showHolds = true;
+        private int[] _solutionStep;   // bước tháo (1, 2, ...) của từng ốc theo thứ tự SceneScrews(); null = chưa có
         private Vector2 _scroll;
 
         [MenuItem("Tools/Nut Away/Level Editor")]
@@ -54,16 +59,26 @@ namespace NutAway.EditorTools
         private void OnEnable()
         {
             SceneView.duringSceneGui += OnSceneGUI;
-            Undo.undoRedoPerformed += Repaint;
+            Undo.undoRedoPerformed += OnUndoRedo;
             Selection.selectionChanged += Repaint;
         }
 
         private void OnDisable()
         {
             SceneView.duringSceneGui -= OnSceneGUI;
-            Undo.undoRedoPerformed -= Repaint;
+            Undo.undoRedoPerformed -= OnUndoRedo;
             Selection.selectionChanged -= Repaint;
             Tools.hidden = false;
+        }
+
+        /// <summary>Undo/Redo trả lại danh sách ô nhưng không dựng lại mesh: dựng lại mọi mảnh voxel cho khớp.</summary>
+        private void OnUndoRedo()
+        {
+            if (!EditorApplication.isPlaying && Puzzle != null)
+                foreach (var p in ScenePieces())
+                    if (p.Shape == PieceShape.Voxel) p.SetCells(p.Cells.ToList());
+            Repaint();
+            SceneView.RepaintAll();
         }
 
         // ====================================================================
@@ -110,6 +125,7 @@ namespace NutAway.EditorTools
             if (_level != null)
             {
                 Separator(); DrawPieceSection();
+                Separator(); DrawVoxelSection();
                 Separator(); DrawScrewSection();
                 Separator(); DrawBoxSection();
                 Separator(); DrawCheckSection();
@@ -165,7 +181,7 @@ namespace NutAway.EditorTools
         {
             EditorGUILayout.LabelField("Mảnh", EditorStyles.boldLabel);
             _newShape = (PieceShape)EditorGUILayout.EnumPopup("Hình", _newShape);
-            _newSize = EditorGUILayout.Vector3Field(_newShape == PieceShape.Cylinder ? "Kích thước (đường kính, cao, —)" : "Kích thước", _newSize);
+            _newSize = EditorGUILayout.Vector3Field(SizeLabel(_newShape), _newSize);
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.PrefixLabel("Mẫu nhanh");
@@ -174,13 +190,29 @@ namespace NutAway.EditorTools
                 if (GUILayout.Button("Khối")) { _newShape = PieceShape.Box; _newSize = Vector3.one; }
                 if (GUILayout.Button("Trụ")) { _newShape = PieceShape.Cylinder; _newSize = new Vector3(0.8f, 1.2f, 0.8f); }
             }
+            // Khối dày: lăng trụ đùn theo Y (độ dày = Size.y), ốc đặt trên mặt đỉnh. Xoay mảnh để úp vào mặt khác.
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.PrefixLabel("Khối dày");
+                if (GUILayout.Button("Vuông")) { _newShape = PieceShape.Box; _newSize = new Vector3(1.2f, 0.5f, 1.2f); }
+                if (GUILayout.Button("Chữ nhật")) { _newShape = PieceShape.Box; _newSize = new Vector3(2.0f, 0.5f, 1.0f); }
+                if (GUILayout.Button("Tam giác")) { _newShape = PieceShape.Prism3; _newSize = new Vector3(1.6f, 0.5f, 1.4f); }
+                if (GUILayout.Button("Lục giác")) { _newShape = PieceShape.Hex; _newSize = new Vector3(1.4f, 0.5f, 1.21f); }
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.PrefixLabel(" ");
+                if (GUILayout.Button("Chữ L")) { _newShape = PieceShape.LShape; _newSize = new Vector3(1.6f, 0.5f, 1.6f); }
+                if (GUILayout.Button("Chữ T")) { _newShape = PieceShape.Tee; _newSize = new Vector3(1.8f, 0.5f, 1.8f); }
+                if (GUILayout.Button("Chữ thập")) { _newShape = PieceShape.Cross; _newSize = new Vector3(1.8f, 0.5f, 1.8f); }
+            }
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.PrefixLabel("Màu");
                 for (int i = 0; i < Palette.Length; i++)
                     if (ColorButton(Palette[i], i == _newColor)) _newColor = i;
             }
-            _newCore = EditorGUILayout.Toggle(new GUIContent("Là lõi", "Lõi: khung giữ cố định, không có ốc, không bao giờ rơi."), _newCore);
+            _newCore = EditorGUILayout.Toggle(new GUIContent("Là lõi (màn cũ)", "Chỉ dùng cho màn cũ. Màn mới ghép từ nhiều mảnh, ốc xuyên qua các mảnh chồng nhau, không cần lõi."), _newCore);
             if (GUILayout.Button("Thêm mảnh (tại tâm Scene view)")) AddPiece();
 
             // ----- Mảnh đang chọn -----
@@ -198,11 +230,21 @@ namespace NutAway.EditorTools
             EditorGUILayout.HelpBox("Di chuyển/xoay mảnh bằng gizmo của Unity (phím W / E). Giữ Alt + kéo chuột trái để xoay góc nhìn.", MessageType.None);
         }
 
+        /// <summary>Nhãn ô kích thước theo hình: trụ và lăng trụ dùng Y làm chiều cao / độ dày.</summary>
+        private static string SizeLabel(PieceShape s) =>
+            s == PieceShape.Box ? "Kích thước" :
+            s == PieceShape.Cylinder ? "Kích thước (đường kính, cao, —)" :
+            s == PieceShape.Voxel ? "Khung bao (tự tính theo ô)" :
+            "Kích thước (rộng, dày, sâu)";
+
         private void DrawSelectedPiece(Piece p)
         {
             EditorGUI.BeginChangeCheck();
             var shape = (PieceShape)EditorGUILayout.EnumPopup("Hình", p.Shape);
-            var size = EditorGUILayout.Vector3Field("Kích thước", p.Size);
+            Vector3 size;
+            using (new EditorGUI.DisabledScope(shape == PieceShape.Voxel))   // voxel: kích thước do các ô quyết định
+                size = EditorGUILayout.Vector3Field(SizeLabel(shape), p.Size);
+            if (p.Shape == PieceShape.Voxel) EditorGUILayout.LabelField("Số ô voxel", p.Cells.Count.ToString());
             Color color = p.Color;
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -210,7 +252,7 @@ namespace NutAway.EditorTools
                 for (int i = 0; i < Palette.Length; i++)
                     if (ColorButton(Palette[i], Palette[i] == p.Color)) color = Palette[i];
             }
-            bool core = EditorGUILayout.Toggle("Là lõi", p.IsCore);
+            bool core = EditorGUILayout.Toggle(new GUIContent("Là lõi (màn cũ)", "Chỉ dùng cho màn cũ: lõi không bao giờ rơi."), p.IsCore);
             if (EditorGUI.EndChangeCheck())
             {
                 // Piece.Setup đổi cả field của Piece lẫn scale/collider của Body, nên phải ghi Undo cho cả hai.
@@ -229,11 +271,206 @@ namespace NutAway.EditorTools
                 EditorGUILayout.HelpBox("Đổi kích thước/hình dạng không di chuyển các ốc đã đặt. Kiểm tra lại vị trí ốc sau khi sửa.", MessageType.None);
         }
 
+        // ====================================================================
+        //  Vẽ voxel
+        // ====================================================================
+        private void DrawVoxelSection()
+        {
+            EditorGUILayout.LabelField("Vẽ voxel", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.PrefixLabel("Màu mảnh mới");
+                for (int i = 0; i < Palette.Length; i++)
+                    if (ColorButton(Palette[i], i == _newColor)) _newColor = i;
+            }
+            if (GUILayout.Button("Mảnh voxel mới (1 ô tại tâm Scene view)")) AddVoxelPiece();
+
+            bool on = GUILayout.Toggle(_voxelMode, _voxelMode ? "Đang vẽ voxel (bấm để tắt)" : "Bật chế độ vẽ voxel", "Button", GUILayout.Height(24));
+            if (on != _voxelMode) { _voxelMode = on; if (on) _placeMode = false; SceneView.RepaintAll(); }
+            bool mirror = EditorGUILayout.Toggle(new GUIContent("Đối xứng X", "Vẽ một bên, ô đối xứng qua mặt x = 0 (local của mảnh) tự thêm/xoá theo."), _mirrorX);
+            if (mirror != _mirrorX) { _mirrorX = mirror; SceneView.RepaintAll(); }
+
+            if (_voxelMode)
+            {
+                var target = VoxelTarget();
+                EditorGUILayout.HelpBox(target == null
+                    ? "Chọn một mảnh hình Voxel trong Hierarchy (hoặc bấm \"Mảnh voxel mới\") để vẽ."
+                    : $"Đang vẽ: {target.name} ({target.Cells.Count} ô, mỗi ô {Piece.CellSize}).\n" +
+                      "Click lên mặt khối để thêm một ô sát mặt đó. Shift + Click lên ô của mảnh này để xoá.\n" +
+                      "Click lên mảnh khác thì ô mới vẫn thuộc mảnh đang vẽ (để dựng mảnh này áp vào mảnh kia).\n" +
+                      "Đặt mảnh ở x = 0 để \"Đối xứng X\" đối xứng cả vật. Alt + kéo để xoay góc nhìn.",
+                    target == null ? MessageType.Warning : MessageType.None);
+            }
+        }
+
+        /// <summary>Mảnh voxel đang chọn (con trực tiếp của PuzzleObject), null nếu không có.</summary>
+        private static Piece VoxelTarget()
+        {
+            var go = Selection.activeGameObject;
+            var p = go != null ? go.GetComponentInParent<Piece>() : null;
+            var puzzle = Puzzle;
+            return p != null && p.Shape == PieceShape.Voxel && puzzle != null && p.transform.parent == puzzle.transform ? p : null;
+        }
+
+        /// <summary>Tạo mảnh voxel 1 ô tại tâm Scene view, vị trí theo lưới ô để các mảnh voxel khớp nhau.</summary>
+        internal Piece AddVoxelPiece()
+        {
+            var puzzle = Puzzle;
+            var loader = Loader;
+            Vector3 pivot = SceneView.lastActiveSceneView != null ? SceneView.lastActiveSceneView.pivot : puzzle.transform.position;
+            Vector3 local = puzzle.transform.InverseTransformPoint(pivot);
+            var pd = new PieceData
+            {
+                name = $"Voxel_{ScenePieces().Count + 1}",
+                shape = PieceShape.Voxel,
+                position = new Vector3(Snap(local.x, Piece.CellSize), Snap(local.y, Piece.CellSize), Snap(local.z, Piece.CellSize)),
+                color = Palette[_newColor],
+                cells = new List<Vector3Int> { Vector3Int.zero },
+            };
+            var piece = LevelLoader.CreatePiece(pd, loader.PiecePrefab, loader.ScrewPrefab, puzzle.transform);
+            Undo.RegisterCreatedObjectUndo(piece.gameObject, "Thêm mảnh voxel");
+            Selection.activeGameObject = piece.gameObject;
+            _voxelMode = true;
+            _placeMode = false;
+            MarkSceneDirty();
+            Repaint();
+            return piece;
+        }
+
+        internal struct VoxelEdit
+        {
+            public bool valid;
+            public Vector3Int cell;     // ô sẽ thêm / xoá (local của mảnh đang vẽ)
+            public string message;
+        }
+
+        /// <summary>Tia chuột trúng đâu → ô nào sẽ được thêm (ô sát mặt bị trúng) hoặc xoá (ô bị trúng).</summary>
+        internal static VoxelEdit EvaluateVoxel(Ray ray, Piece target, bool remove)
+        {
+            var r = new VoxelEdit();
+            var puzzle = Puzzle;
+            Physics.SyncTransforms();
+            var hit = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore)
+                .OrderBy(h => h.distance)
+                .FirstOrDefault(h => { var pc = h.collider.GetComponentInParent<Piece>(); return pc != null && pc.transform.parent == puzzle.transform; });
+            if (hit.collider == null) { r.message = "Trỏ chuột vào một khối"; return r; }
+
+            var t = target.transform;
+            float cs = Piece.CellSize;
+            if (remove)
+            {
+                if (hit.collider.GetComponentInParent<Piece>() != target) { r.message = "Shift + Click lên ô của mảnh đang vẽ để xoá"; return r; }
+                // Lùi vào trong mặt một chút để chắc chắn rơi vào ô bị trúng.
+                r.cell = Vector3Int.RoundToInt(t.InverseTransformPoint(hit.point - hit.normal * cs * 0.25f) / cs);
+                if (!target.Cells.Contains(r.cell)) { r.message = "Không có ô ở đây"; return r; }
+                if (target.Cells.Count <= 1) { r.message = "Mảnh phải còn ít nhất 1 ô (muốn bỏ hẳn thì bấm Xoá mảnh)"; return r; }
+            }
+            else
+            {
+                // Tâm ô mới cách mặt bị trúng nửa ô theo pháp tuyến.
+                r.cell = Vector3Int.RoundToInt(t.InverseTransformPoint(hit.point + hit.normal * cs * 0.5f) / cs);
+                if (target.Cells.Contains(r.cell)) { r.message = "Ô này đã có"; return r; }
+            }
+            r.valid = true;
+            return r;
+        }
+
+        /// <summary>Các ô chịu tác động của một lần click (kèm ô đối xứng nếu bật Đối xứng X).</summary>
+        private List<Vector3Int> AffectedCells(Vector3Int cell)
+        {
+            var list = new List<Vector3Int> { cell };
+            if (_mirrorX && cell.x != 0) list.Add(new Vector3Int(-cell.x, cell.y, cell.z));
+            return list;
+        }
+
+        private void ApplyVoxelEdit(Piece target, VoxelEdit edit, bool remove)
+        {
+            var cells = new HashSet<Vector3Int>(target.Cells);
+            foreach (var c in AffectedCells(edit.cell))
+                if (remove) cells.Remove(c); else cells.Add(c);
+            if (cells.Count == 0) return;
+
+            // SetCells đổi cả field của Piece lẫn mesh/collider của Body: ghi Undo cho cả hai.
+            Undo.RecordObject(target, remove ? "Xoá ô voxel" : "Thêm ô voxel");
+            var body = target.transform.Find("Body");
+            if (body != null)
+            {
+                Undo.RecordObject(body, "Vẽ voxel");
+                foreach (var c in body.GetComponents<Component>()) Undo.RecordObject(c, "Vẽ voxel");
+            }
+            target.SetCells(cells);
+            EditorUtility.SetDirty(target);
+            MarkSceneDirty();
+            _solutionStep = null;   // hình đổi thì lời giải cũ không còn đúng
+        }
+
+        private void HandleVoxelScene(SceneView view, Event e)
+        {
+            var target = VoxelTarget();
+            if (target == null) return;
+
+            view.wantsMouseMove = true;
+            HandleUtility.AddDefaultControl(GUIUtility.GetControlID(FocusType.Passive));
+            if (e.type == EventType.MouseMove || e.type == EventType.KeyDown || e.type == EventType.KeyUp) view.Repaint();
+
+            var ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+            if (e.type == EventType.Repaint)
+                DrawVoxelPreview(target, EvaluateVoxel(ray, target, e.shift), e.shift);
+
+            if (e.type == EventType.MouseDown && e.button == 0 && !e.alt)
+            {
+                var edit = EvaluateVoxel(ray, target, e.shift);
+                if (edit.valid) ApplyVoxelEdit(target, edit, e.shift);
+                else if (!string.IsNullOrEmpty(edit.message)) view.ShowNotification(new GUIContent(edit.message), 1.2f);
+                e.Use();
+                Repaint();
+            }
+        }
+
+        /// <summary>Khung ô sẽ thêm (xanh) / xoá (đỏ), ô đối xứng vẽ mờ hơn; thêm khung bao mảnh đang vẽ.</summary>
+        private void DrawVoxelPreview(Piece target, VoxelEdit edit, bool remove)
+        {
+            float cs = Piece.CellSize;
+            var old = Handles.matrix;
+            Handles.matrix = target.transform.localToWorldMatrix;
+
+            var bounds = ShapeMeshes.VoxelBounds(target.Cells, cs);
+            Handles.color = new Color(1f, 1f, 1f, 0.25f);
+            Handles.DrawWireCube(bounds.center, bounds.size + Vector3.one * 0.02f);
+            if (_mirrorX)
+            {
+                // Mặt đối xứng x = 0 (vạch chữ thập mờ trên khung bao).
+                Handles.color = new Color(0.4f, 0.8f, 1f, 0.35f);
+                Vector3 c = new Vector3(0, bounds.center.y, bounds.center.z);
+                Vector3 hy = Vector3.up * (bounds.size.y * 0.5f + cs), hz = Vector3.forward * (bounds.size.z * 0.5f + cs);
+                Handles.DrawLine(c - hy, c + hy);
+                Handles.DrawLine(c - hz, c + hz);
+            }
+
+            if (edit.valid)
+            {
+                var col = remove ? new Color(1f, 0.3f, 0.3f) : new Color(0.3f, 1f, 0.4f);
+                var cells = AffectedCells(edit.cell);
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    Handles.color = i == 0 ? col : new Color(col.r, col.g, col.b, 0.5f);
+                    Handles.DrawWireCube((Vector3)cells[i] * cs, Vector3.one * cs * 1.04f);
+                }
+            }
+            Handles.matrix = old;
+
+            if (!edit.valid && !string.IsNullOrEmpty(edit.message))
+            {
+                var style = new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = new Color(1f, 0.6f, 0.3f) }, fontSize = 12 };
+                Handles.Label(target.transform.TransformPoint(bounds.center + Vector3.up * (bounds.size.y * 0.5f + 0.3f)), edit.message, style);
+            }
+        }
+
         private void DrawScrewSection()
         {
             EditorGUILayout.LabelField("Ốc", EditorStyles.boldLabel);
             bool place = GUILayout.Toggle(_placeMode, _placeMode ? "Đang đặt ốc (bấm để tắt)" : "Bật chế độ đặt ốc", "Button", GUILayout.Height(24));
-            if (place != _placeMode) { _placeMode = place; SceneView.RepaintAll(); }
+            if (place != _placeMode) { _placeMode = place; if (place) _voxelMode = false; SceneView.RepaintAll(); }
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.PrefixLabel("Màu ốc");
@@ -249,6 +486,10 @@ namespace NutAway.EditorTools
                     MessageType.None);
             bool show = EditorGUILayout.Toggle("Đánh dấu ốc bị che", _showBlocked);
             if (show != _showBlocked) { _showBlocked = show; SceneView.RepaintAll(); }
+            bool holds = EditorGUILayout.Toggle(new GUIContent("Hiện số ốc giữ mỗi mảnh",
+                "Ốc giữ = ốc nằm trên mảnh + ốc của mảnh khác xuyên qua (thân ốc xuyên hết mảnh dày ≤ " + Screw.MaxPierceThickness + " rồi thò ra " + Screw.ShaftBeyond +
+                "; khối dày hơn thì thân dài " + Screw.ShaftLength + "). Dưới 2 (màu đỏ) là mảnh sẽ lủng lẳng/rơi ngay."), _showHolds);
+            if (holds != _showHolds) { _showHolds = holds; SceneView.RepaintAll(); }
         }
 
         private void DrawBoxSection()
@@ -263,6 +504,9 @@ namespace NutAway.EditorTools
                 _difficulty = EditorGUILayout.Popup("Độ khó mong muốn", _difficulty, DifficultyNames);
                 if (GUILayout.Button("Tự sinh thứ tự hộp")) GenerateBoxOrder();
             }
+            if (GUILayout.Button(new GUIContent("Tự tô màu + thứ tự hộp (theo lời giải)",
+                    "Giữ hình và vị trí ốc, tô lại màu mọi ốc và xếp lại hộp để khay tối thiểu khi chơi hoàn hảo đúng độ khó mong muốn.")))
+                DesignColors();
         }
 
         private void DrawCheckSection()
@@ -282,6 +526,11 @@ namespace NutAway.EditorTools
 
             if (GUILayout.Button("Chạy Solver")) RunSolver();
             if (!string.IsNullOrEmpty(_report)) EditorGUILayout.HelpBox(_report, _reportType);
+            if (_solutionStep != null)
+            {
+                bool show = EditorGUILayout.Toggle(new GUIContent("Xem lời giải", "Ghi số thứ tự tháo (đường tối ưu của Solver) cạnh từng ốc trong Scene view."), _showSolution);
+                if (show != _showSolution) { _showSolution = show; SceneView.RepaintAll(); }
+            }
         }
 
         private static bool ColorButton(Color c, bool selected)
@@ -305,11 +554,11 @@ namespace NutAway.EditorTools
             CreateLevelAsset(path);
         }
 
-        /// <summary>Tạo file level trống (chỉ có một mảnh lõi) và thêm vào cuối LevelDatabase.</summary>
+        /// <summary>Tạo file level trống (chỉ có một tấm) và thêm vào cuối LevelDatabase.</summary>
         internal void CreateLevelAsset(string path)
         {
             var lv = CreateInstance<LevelData>();
-            lv.pieces.Add(new PieceData { name = "Core", size = Vector3.one * 1.6f, color = Palette[7], isCore = true });
+            lv.pieces.Add(new PieceData { name = "Tấm", size = new Vector3(2f, 2f, 0.2f), color = Palette[0] });   // màn mới: không lõi, ghép từ nhiều mảnh
             AssetDatabase.CreateAsset(lv, path);
             var db = FindDatabase();
             if (db != null)
@@ -338,6 +587,7 @@ namespace NutAway.EditorTools
                 Undo.RegisterCreatedObjectUndo(piece.gameObject, "Nạp level");
             }
             _report = "";
+            _solutionStep = null;
             MarkSceneDirty();
         }
 
@@ -385,9 +635,12 @@ namespace NutAway.EditorTools
             var sb = new StringBuilder();
             foreach (var p in pieces)
             {
-                sb.Append(p.name).Append(p.shape).Append(V(p.position)).Append(A(p.rotation)).Append(V(p.size))
+                // Voxel: Size tự tính theo ô nên không so (danh sách ô được so ở dưới).
+                sb.Append(p.name).Append(p.shape).Append(V(p.position)).Append(A(p.rotation)).Append(p.shape == PieceShape.Voxel ? "" : V(p.size))
                   .Append(ColorUtility.ToHtmlStringRGB(p.color)).Append(p.isCore).Append('|');
                 foreach (var s in p.screws) sb.Append(V(s.localPosition)).Append(V(s.localDirection)).Append(s.color).Append('/');
+                if (p.shape == PieceShape.Voxel)
+                    foreach (var c in p.cells.OrderBy(c => c.z).ThenBy(c => c.y).ThenBy(c => c.x)) sb.Append(c.x).Append(',').Append(c.y).Append(',').Append(c.z).Append(';');
                 sb.Append('\n');
             }
             return sb.ToString();
@@ -474,17 +727,58 @@ namespace NutAway.EditorTools
         // ====================================================================
         //  Kiểm tra, Solver, tự sinh thứ tự hộp
         // ====================================================================
+        /// <summary>
+        /// Số ốc giữ mỗi mảnh trong scene: ốc nằm trên mảnh + ốc của mảnh khác có thân xuyên qua mảnh
+        /// (giống LevelLoader.LinkPins lúc chơi).
+        /// </summary>
+        private static Dictionary<Piece, int> HoldCounts()
+        {
+            Physics.SyncTransforms();
+            var d = new Dictionary<Piece, int>();
+            var tmp = new List<Piece>();
+            foreach (var s in SceneScrews())
+            {
+                var own = s.GetComponentInParent<Piece>();
+                if (own != null) d[own] = (d.TryGetValue(own, out int a) ? a : 0) + 1;
+                s.FindPinned(tmp);
+                foreach (var p in tmp) d[p] = (d.TryGetValue(p, out int b) ? b : 0) + 1;
+            }
+            return d;
+        }
+
+        /// <summary>Ghi số ốc giữ ở giữa từng mảnh (đỏ: dưới 2 ốc, mảnh sẽ lủng lẳng/rơi ngay).</summary>
+        private static void DrawHoldCounts()
+        {
+            var holds = HoldCounts();
+            foreach (var p in ScenePieces())
+            {
+                if (p.IsCore) continue;
+                int n = holds.TryGetValue(p, out int h) ? h : 0;
+                var r = p.GetComponentInChildren<Renderer>();
+                Vector3 c = r != null ? r.bounds.center : p.transform.position;
+                var style = new GUIStyle(EditorStyles.boldLabel) { fontSize = 12, alignment = TextAnchor.MiddleCenter };
+                style.normal.textColor = n < 2 ? new Color(1f, 0.35f, 0.35f) : new Color(1f, 0.92f, 0.4f);
+                Handles.BeginGUI();
+                Vector2 gp = HandleUtility.WorldToGUIPoint(c);
+                var rect = new Rect(gp.x - 16, gp.y - 10, 32, 20);
+                EditorGUI.DrawRect(rect, new Color(0.1f, 0.1f, 0.1f, 0.75f));
+                GUI.Label(rect, n.ToString(), style);
+                Handles.EndGUI();
+            }
+        }
+
         private List<string> FindProblems()
         {
             var list = new List<string>();
             var pieces = ScenePieces();
-            if (!pieces.Any(p => p.IsCore)) list.Add("Chưa có mảnh lõi: không có gì giữ vật thể khi mọi mảnh đã rơi.");
+            var holds = HoldCounts();
             foreach (var p in pieces)
             {
-                int n = p.GetComponentsInChildren<Screw>().Length;
-                if (p.IsCore && n > 0) list.Add($"{p.name} là lõi nhưng có {n} ốc (lõi không bao giờ rơi, ốc trên lõi vẫn tháo được nhưng vô nghĩa).");
-                if (!p.IsCore && n == 0) list.Add($"{p.name} không có ốc: sẽ rơi ngay khi vào game.");
-                if (!p.IsCore && n == 1) list.Add($"{p.name} chỉ có 1 ốc: sẽ lủng lẳng ngay từ đầu.");
+                int own = p.GetComponentsInChildren<Screw>().Length;
+                int n = holds.TryGetValue(p, out int h) ? h : 0;   // ốc giữ = ốc trên mảnh + ốc mảnh khác xuyên qua
+                if (p.IsCore && own > 0) list.Add($"{p.name} là lõi nhưng có {own} ốc (lõi không bao giờ rơi, ốc trên lõi vẫn tháo được nhưng vô nghĩa).");
+                if (!p.IsCore && n == 0) list.Add($"{p.name} không có ốc nào giữ (kể cả ốc xuyên qua): sẽ rơi ngay khi vào game.");
+                if (!p.IsCore && n == 1) list.Add($"{p.name} chỉ có 1 ốc giữ: sẽ lủng lẳng ngay từ đầu.");
                 if ((p.transform.localScale - Vector3.one).sqrMagnitude > 1e-4f) list.Add($"{p.name} bị scale ở gốc: hãy đổi kích thước bằng ô Kích thước rồi bấm Snap.");
             }
             var screws = SceneScrews();
@@ -520,16 +814,22 @@ namespace NutAway.EditorTools
                 if (!temp.Validate(out var msg)) { SetReport("Level chưa hợp lệ, sửa trước khi chạy Solver:\n" + msg.TrimEnd(), MessageType.Error); return; }
                 var g = LevelAnalysis.Analyze(temp, loader.PiecePrefab, loader.ScrewPrefab);
                 int blocked = Enumerable.Range(0, g.ScrewCount).Count(s => g.blockers[s].Count > 0);
-                var r = LevelAnalysis.Evaluate(g, temp.boxOrder, 20);
-                if (!r.won)
+                // Solver chính xác: khay tối thiểu khi chơi hoàn hảo + bẫy + đường tối ưu.
+                var m = LevelSolver.Measure(g, temp.boxOrder);
+                _solutionStep = null;
+                if (m.minTray < 0)
                 {
-                    SetReport($"KHÔNG giải được với thứ tự hộp hiện tại (kẹt sau {r.moves}/{g.ScrewCount} nước).\n" +
-                              "Thử \"Tự sinh thứ tự hộp\", hoặc kiểm tra có ốc nào bị lõi chặn vĩnh viễn không.", MessageType.Error);
+                    SetReport(m.Summary() + $" với thứ tự hộp hiện tại.\n" +
+                              "Thử \"Tự sinh thứ tự hộp\", bớt ốc trên mảnh che (cổng), hoặc kiểm tra có ốc nào bị lõi chặn vĩnh viễn không.",
+                              m.certain ? MessageType.Error : MessageType.Warning);
                     return;
                 }
-                string diff = r.maxTray <= 1 ? "Dễ" : r.maxTray == 2 ? "Vừa" : "Khó";
-                SetReport($"Giải được. Cần tối đa {r.maxTray}/{LevelAnalysis.TrayCapacity} ô khay → độ khó: {diff}.\n" +
-                          $"Ốc bị che lúc đầu: {blocked}/{g.ScrewCount}. Số hộp: {temp.boxOrder.Count}.", MessageType.Info);
+                _solutionStep = new int[g.ScrewCount];
+                for (int i = 0; i < m.solution.Count; i++) _solutionStep[m.solution[i]] = i + 1;
+                SceneView.RepaintAll();
+                string diff = m.minTray <= 0 ? "Dễ" : m.minTray == 1 ? "Vừa" : m.minTray == 2 ? "Khó" : "Rất khó";
+                SetReport($"Giải được → độ khó: {diff}.\n{m.Summary()}\n" +
+                          $"Ốc bị che lúc đầu: {blocked}/{g.ScrewCount}. Số hộp: {temp.boxOrder.Count}. ({m.ms / 1000:0.0}s)", MessageType.Info);
             }
             finally { DestroyImmediate(temp); }
         }
@@ -546,15 +846,62 @@ namespace NutAway.EditorTools
 
                 var g = LevelAnalysis.Analyze(temp, loader.PiecePrefab, loader.ScrewPrefab);
                 int target = DifficultyTray[_difficulty];
-                var order = LevelAnalysis.GenerateBoxOrder(g, target, System.Environment.TickCount, out var r);
+                var order = LevelDesigner.FindBoxOrder(g, target, System.Environment.TickCount, out int minTray, 200, greedyMustWin: target == 0);
                 if (order == null) { SetReport("Không tìm được thứ tự hộp nào giải được. Kiểm tra có ốc bị lõi chặn vĩnh viễn không.", MessageType.Error); return; }
 
                 Undo.RecordObject(_level, "Tự sinh thứ tự hộp");
                 _level.boxOrder = order;
                 EditorUtility.SetDirty(_level);
-                SetReport($"Đã sinh {order.Count} hộp. Mô phỏng: cần tối đa {r.maxTray} ô khay (mục tiêu {target})." +
-                          (r.maxTray != target ? "\nKhông đạt đúng mục tiêu: hình dạng level này không cho phép, thử sửa vị trí ốc/màu ốc." : ""),
+                _solutionStep = null;
+                SetReport($"Đã sinh {order.Count} hộp. Chơi hoàn hảo cần {minTray} ô khay (mục tiêu {target})." +
+                          (minTray != target ? "\nKhông đạt đúng mục tiêu chỉ bằng đổi thứ tự hộp: thử \"Tự tô màu + thứ tự hộp (theo lời giải)\", hoặc sửa vị trí ốc." : ""),
                           MessageType.Info);
+            }
+            finally { DestroyImmediate(temp); }
+        }
+
+        /// <summary>Tô lại màu mọi ốc trong scene + thứ tự hộp bằng LevelDesigner (dựng theo lời giải, vá đường tắt).</summary>
+        internal void DesignColors()
+        {
+            var loader = Loader;
+            var temp = CaptureScene();
+            try
+            {
+                int n = temp.ScrewCount;
+                if (n == 0 || n % PuzzleObject.BoxCapacity != 0) { SetReport($"Tổng số ốc ({n}) phải chia hết cho 3.", MessageType.Error); return; }
+                if (!EditorUtility.DisplayDialog("Tô màu theo lời giải",
+                        "Màu của mọi ốc và thứ tự hộp sẽ bị thay. Có thể hoàn tác bằng Ctrl+Z.", "Tô lại", "Huỷ")) return;
+
+                var g = LevelAnalysis.Analyze(temp, loader.PiecePrefab, loader.ScrewPrefab);
+                if (Enumerable.Range(0, n).Any(s => g.blockers[s].Any(p => g.pieceCore[p])))
+                { SetReport("Có ốc bị lõi chặn vĩnh viễn, sửa trước khi tô màu.", MessageType.Error); return; }
+
+                int used = temp.CountScrews().Count;
+                var spec = new LevelDesigner.Spec
+                {
+                    colors = used >= 3 ? used : Mathf.Clamp(n / 6, 3, 8),
+                    target = DifficultyTray[_difficulty],
+                    emphasizeTraps = _difficulty >= 3,
+                };
+                var r = LevelDesigner.Design(g, spec, System.Environment.TickCount);
+                if (r == null) { SetReport("Không dựng được: có ốc không bao giờ tháo được.", MessageType.Error); return; }
+
+                var screws = SceneScrews();
+                for (int i = 0; i < screws.Count; i++)
+                {
+                    Undo.RecordObject(screws[i], "Tô màu theo lời giải");
+                    screws[i].Setup(r.colors[i]);
+                    EditorUtility.SetDirty(screws[i]);
+                }
+                Undo.RecordObject(_level, "Tô màu theo lời giải");
+                _level.boxOrder = r.order;
+                EditorUtility.SetDirty(_level);
+                MarkSceneDirty();
+                _solutionStep = null;
+                SetReport($"Đã tô {n} ốc, {spec.colors} màu, {r.order.Count} hộp. Chơi hoàn hảo cần {r.minTray} ô khay (mục tiêu {spec.target})" +
+                          $"{(r.certain ? "" : ", chưa chắc chắn")}; người chơi tham lam thua {r.greedyLoss:P0} số ván.\n" +
+                          "Bấm \"Chạy Solver\" để xem chỉ số đầy đủ, rồi \"Lưu\".",
+                          r.OnTarget(spec.target) ? MessageType.Info : MessageType.Warning);
             }
             finally { DestroyImmediate(temp); }
         }
@@ -574,8 +921,11 @@ namespace NutAway.EditorTools
             if (_level == null || EditorApplication.isPlaying || Puzzle == null) { Tools.hidden = false; return; }
             var e = Event.current;
             if (e.type == EventType.Repaint && _showBlocked) DrawBlockedMarkers();
+            if (e.type == EventType.Repaint && _showSolution && _solutionStep != null) DrawSolution();
+            if (e.type == EventType.Repaint && _showHolds) DrawHoldCounts();
 
-            Tools.hidden = _placeMode;   // ẩn gizmo Move/Rotate để click không bị nó "nuốt"
+            Tools.hidden = _placeMode || (_voxelMode && VoxelTarget() != null);   // ẩn gizmo Move/Rotate để click không bị nó "nuốt"
+            if (_voxelMode) { HandleVoxelScene(view, e); return; }
             if (!_placeMode) return;
 
             view.wantsMouseMove = true;
@@ -605,6 +955,28 @@ namespace NutAway.EditorTools
                 }
                 e.Use();
                 Repaint();
+            }
+        }
+
+        /// <summary>Ghi số thứ tự tháo của đường tối ưu cạnh từng ốc. Scene đổi số ốc thì bỏ (lời giải đã cũ).</summary>
+        private void DrawSolution()
+        {
+            var screws = SceneScrews();
+            if (screws.Count != _solutionStep.Length) return;
+            var style = new GUIStyle(EditorStyles.boldLabel) { fontSize = 13, alignment = TextAnchor.MiddleCenter };
+            style.normal.textColor = Color.white;
+            var bg = new Color(0.1f, 0.1f, 0.1f, 0.85f);
+            for (int i = 0; i < screws.Count; i++)
+            {
+                if (_solutionStep[i] <= 0) continue;
+                var s = screws[i];
+                Vector3 p = s.transform.position + s.Outward * (Screw.SurfaceDepth + 0.35f);
+                Handles.BeginGUI();
+                Vector2 gp = HandleUtility.WorldToGUIPoint(p);
+                var rect = new Rect(gp.x - 13, gp.y - 10, 26, 20);
+                EditorGUI.DrawRect(rect, bg);
+                GUI.Label(rect, _solutionStep[i].ToString(), style);
+                Handles.EndGUI();
             }
         }
 
@@ -657,7 +1029,26 @@ namespace NutAway.EditorTools
             Vector3 n;
             Vector3 half = piece.Size * 0.5f;
 
-            if (piece.Shape == PieceShape.Box)
+            if (piece.Shape == PieceShape.Voxel)
+            {
+                // Voxel: mặt ô theo trục có thành phần pháp tuyến lớn nhất. Ốc snap theo lưới nửa ô
+                // (giữa mặt ô, hoặc giữa 2 / 4 ô liền nhau), không vừa thì lùi về giữa mặt ô bị trúng.
+                float cs = Piece.CellSize;
+                int axis = Mathf.Abs(ln.x) > Mathf.Abs(ln.y) ? (Mathf.Abs(ln.x) > Mathf.Abs(ln.z) ? 0 : 2) : (Mathf.Abs(ln.y) > Mathf.Abs(ln.z) ? 1 : 2);
+                float sign = Mathf.Sign(ln[axis]);
+                n = Vector3.zero; n[axis] = sign;
+                var cell = Vector3Int.RoundToInt((lp - n * cs * 0.25f) / cs);
+                Vector3 center = (Vector3)cell * cs + n * cs * 0.5f;
+                lp[axis] = center[axis];
+                for (int a = 0; a < 3; a++)
+                    if (a != axis) lp[a] = Snap(lp[a], cs * 0.5f);
+                if (!HeadFits(piece, lp, n))
+                {
+                    if (!HeadFits(piece, center, n)) { result.message = "Đầu ốc phải nằm trọn trên mặt phẳng của khối (mặt này bị ô khác chắn)."; return result; }
+                    lp = center;
+                }
+            }
+            else if (piece.Shape == PieceShape.Box)
             {
                 // Mặt hộp = trục có thành phần pháp tuyến lớn nhất.
                 int axis = Mathf.Abs(ln.x) > Mathf.Abs(ln.y) ? (Mathf.Abs(ln.x) > Mathf.Abs(ln.z) ? 0 : 2) : (Mathf.Abs(ln.y) > Mathf.Abs(ln.z) ? 1 : 2);
@@ -670,6 +1061,32 @@ namespace NutAway.EditorTools
                     float lim = half[a] - HeadRadius;
                     if (lim < -1e-4f) { result.message = "Mặt này quá hẹp để đặt ốc (cần rộng ≥ 0.5)."; return result; }
                     lp[a] = Mathf.Clamp(Snap(lp[a], FaceSnap), -Mathf.Max(lim, 0f), Mathf.Max(lim, 0f));
+                }
+            }
+            else if (piece.Shape != PieceShape.Cylinder)
+            {
+                // Lăng trụ (tam giác, lục giác, L, T, chữ thập): mặt đỉnh/đáy (pháp tuyến ±Y) hoặc một mặt bên phẳng.
+                Vector3 raw = lp;
+                if (Mathf.Abs(ln.y) > 0.7f)
+                {
+                    float sign = Mathf.Sign(ln.y);
+                    n = new Vector3(0, sign, 0);
+                    lp = new Vector3(Snap(lp.x, FaceSnap), sign * half.y, Snap(lp.z, FaceSnap));
+                    raw.y = lp.y;
+                }
+                else
+                {
+                    n = new Vector3(ln.x, 0, ln.z).normalized;
+                    float lim = half.y - HeadRadius;
+                    if (lim < -1e-4f) { result.message = "Khối quá mỏng để đặt ốc ở mặt bên (dày cần ≥ 0.5)."; return result; }
+                    lp.y = Mathf.Clamp(Snap(lp.y, FaceSnap), -Mathf.Max(lim, 0f), Mathf.Max(lim, 0f));
+                    raw.y = lp.y;
+                }
+                // Mặt không phải hình chữ nhật nên không kẹp toạ độ được: thử điểm đã snap, không vừa thì thử điểm chạm gốc.
+                if (!HeadFits(piece, lp, n))
+                {
+                    if (!HeadFits(piece, raw, n)) { result.message = "Đầu ốc phải nằm trọn trong mặt mảnh (đưa chuột vào xa mép hơn)."; return result; }
+                    lp = raw;
                 }
             }
             else
@@ -712,6 +1129,36 @@ namespace NutAway.EditorTools
             return result;
         }
 
+        /// <summary>
+        /// Đầu ốc (bán kính <see cref="HeadRadius"/>) tại điểm lp, pháp tuyến n (toạ độ local của mảnh) có nằm trọn trên mặt phẳng đó không:
+        /// bắn tia từ ngoài vào ở tâm và 8 điểm quanh vành, mọi tia phải chạm chính mảnh này ở cùng độ cao mặt.
+        /// </summary>
+        internal static bool HeadFits(Piece piece, Vector3 lp, Vector3 n)
+        {
+            var t = piece.transform;
+            Vector3 wn = t.TransformDirection(n).normalized;
+            Vector3 center = t.TransformPoint(lp);
+            Vector3 a = Vector3.Cross(wn, Mathf.Abs(wn.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            Vector3 b = Vector3.Cross(wn, a);
+            var cols = piece.GetComponentsInChildren<Collider>().Where(c => c.enabled && c.GetComponentInParent<Screw>() == null).ToArray();
+            const float lift = 0.2f;
+            for (int i = 0; i <= 8; i++)
+            {
+                Vector3 p = center;
+                if (i > 0)
+                {
+                    float ang = (i - 1) * Mathf.PI / 4f;
+                    p += (a * Mathf.Cos(ang) + b * Mathf.Sin(ang)) * HeadRadius * 0.95f;
+                }
+                var ray = new Ray(p + wn * lift, -wn);
+                bool onFace = false;
+                foreach (var c in cols)
+                    if (c.Raycast(ray, out var hit, lift + 0.05f) && Mathf.Abs(hit.distance - lift) < 0.02f) { onFace = true; break; }
+                if (!onFace) return false;
+            }
+            return true;
+        }
+
         internal Screw PlaceScrew(Placement p)
         {
             var loader = Loader;
@@ -746,6 +1193,13 @@ namespace NutAway.EditorTools
             Handles.DrawDottedLine(c, c + p.normal * 2f, 4f);
 
             string text = !p.valid ? p.message : p.blocked ? "Đặt được (ốc này đang bị che)" : "Đặt được";
+            if (p.valid)
+            {
+                // Thân ốc xuyên qua những mảnh nào: các mảnh đó cũng được ốc này giữ.
+                var pins = new List<Piece>();
+                Screw.FindPinnedAt(p.surface, p.normal, p.piece, pins);
+                if (pins.Count > 0) text += "\nGhim thêm: " + string.Join(", ", pins.Select(x => x.name));
+            }
             var style = new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = col }, fontSize = 12 };
             Handles.Label(c + p.normal * 0.4f, text, style);
         }

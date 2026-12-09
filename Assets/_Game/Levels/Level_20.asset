@@ -1,0 +1,522 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7130949f3d7f9846bb387cd77ac2ca9, type: 3}
+  m_Name: Level_20
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.LevelData
+  pieces:
+  - name: Than
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 2.5, y: 2, z: 3}
+    color: {r: 0.36078432, g: 0.7882353, b: 0.2901961, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.5, y: 2.5, z: 1.65}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 6
+    - localPosition: {x: -0.5, y: 0.85, z: 0.5}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 2
+    - localPosition: {x: 0.5, y: 2.65, z: 0}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 1
+    - localPosition: {x: 0.5, y: 2.65, z: 1}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 2
+    - localPosition: {x: -1, y: 2.5, z: -1.15}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 1
+    - localPosition: {x: 1, y: 0.85, z: 0.5}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 6
+    cells:
+    - {x: -2, y: 2, z: -2}
+    - {x: -1, y: 2, z: -2}
+    - {x: 0, y: 2, z: -2}
+    - {x: 1, y: 2, z: -2}
+    - {x: 2, y: 2, z: -2}
+    - {x: -2, y: 3, z: -2}
+    - {x: -1, y: 3, z: -2}
+    - {x: 0, y: 3, z: -2}
+    - {x: 1, y: 3, z: -2}
+    - {x: 2, y: 3, z: -2}
+    - {x: -2, y: 4, z: -2}
+    - {x: -1, y: 4, z: -2}
+    - {x: 0, y: 4, z: -2}
+    - {x: 1, y: 4, z: -2}
+    - {x: 2, y: 4, z: -2}
+    - {x: -2, y: 5, z: -2}
+    - {x: -1, y: 5, z: -2}
+    - {x: 0, y: 5, z: -2}
+    - {x: 1, y: 5, z: -2}
+    - {x: 2, y: 5, z: -2}
+    - {x: -2, y: 2, z: -1}
+    - {x: -1, y: 2, z: -1}
+    - {x: 0, y: 2, z: -1}
+    - {x: 1, y: 2, z: -1}
+    - {x: 2, y: 2, z: -1}
+    - {x: -2, y: 3, z: -1}
+    - {x: -1, y: 3, z: -1}
+    - {x: 0, y: 3, z: -1}
+    - {x: 1, y: 3, z: -1}
+    - {x: 2, y: 3, z: -1}
+    - {x: -2, y: 4, z: -1}
+    - {x: -1, y: 4, z: -1}
+    - {x: 0, y: 4, z: -1}
+    - {x: 1, y: 4, z: -1}
+    - {x: 2, y: 4, z: -1}
+    - {x: -2, y: 5, z: -1}
+    - {x: -1, y: 5, z: -1}
+    - {x: 0, y: 5, z: -1}
+    - {x: 1, y: 5, z: -1}
+    - {x: 2, y: 5, z: -1}
+    - {x: -2, y: 2, z: 0}
+    - {x: -1, y: 2, z: 0}
+    - {x: 0, y: 2, z: 0}
+    - {x: 1, y: 2, z: 0}
+    - {x: 2, y: 2, z: 0}
+    - {x: -2, y: 3, z: 0}
+    - {x: -1, y: 3, z: 0}
+    - {x: 0, y: 3, z: 0}
+    - {x: 1, y: 3, z: 0}
+    - {x: 2, y: 3, z: 0}
+    - {x: -2, y: 4, z: 0}
+    - {x: -1, y: 4, z: 0}
+    - {x: 0, y: 4, z: 0}
+    - {x: 1, y: 4, z: 0}
+    - {x: 2, y: 4, z: 0}
+    - {x: -2, y: 5, z: 0}
+    - {x: -1, y: 5, z: 0}
+    - {x: 0, y: 5, z: 0}
+    - {x: 1, y: 5, z: 0}
+    - {x: 2, y: 5, z: 0}
+    - {x: -2, y: 2, z: 1}
+    - {x: -1, y: 2, z: 1}
+    - {x: 0, y: 2, z: 1}
+    - {x: 1, y: 2, z: 1}
+    - {x: 2, y: 2, z: 1}
+    - {x: -2, y: 3, z: 1}
+    - {x: -1, y: 3, z: 1}
+    - {x: 0, y: 3, z: 1}
+    - {x: 1, y: 3, z: 1}
+    - {x: 2, y: 3, z: 1}
+    - {x: -2, y: 4, z: 1}
+    - {x: -1, y: 4, z: 1}
+    - {x: 0, y: 4, z: 1}
+    - {x: 1, y: 4, z: 1}
+    - {x: 2, y: 4, z: 1}
+    - {x: -2, y: 5, z: 1}
+    - {x: -1, y: 5, z: 1}
+    - {x: 0, y: 5, z: 1}
+    - {x: 1, y: 5, z: 1}
+    - {x: 2, y: 5, z: 1}
+    - {x: -2, y: 2, z: 2}
+    - {x: -1, y: 2, z: 2}
+    - {x: 0, y: 2, z: 2}
+    - {x: 1, y: 2, z: 2}
+    - {x: 2, y: 2, z: 2}
+    - {x: -2, y: 3, z: 2}
+    - {x: -1, y: 3, z: 2}
+    - {x: 0, y: 3, z: 2}
+    - {x: 1, y: 3, z: 2}
+    - {x: 2, y: 3, z: 2}
+    - {x: -2, y: 4, z: 2}
+    - {x: -1, y: 4, z: 2}
+    - {x: 0, y: 4, z: 2}
+    - {x: 1, y: 4, z: 2}
+    - {x: 2, y: 4, z: 2}
+    - {x: -2, y: 5, z: 2}
+    - {x: -1, y: 5, z: 2}
+    - {x: 0, y: 5, z: 2}
+    - {x: 1, y: 5, z: 2}
+    - {x: 2, y: 5, z: 2}
+    - {x: -2, y: 2, z: 3}
+    - {x: -1, y: 2, z: 3}
+    - {x: 0, y: 2, z: 3}
+    - {x: 1, y: 2, z: 3}
+    - {x: 2, y: 2, z: 3}
+    - {x: -2, y: 3, z: 3}
+    - {x: -1, y: 3, z: 3}
+    - {x: 0, y: 3, z: 3}
+    - {x: 1, y: 3, z: 3}
+    - {x: 2, y: 3, z: 3}
+    - {x: -2, y: 4, z: 3}
+    - {x: -1, y: 4, z: 3}
+    - {x: 0, y: 4, z: 3}
+    - {x: 1, y: 4, z: 3}
+    - {x: 2, y: 4, z: 3}
+    - {x: -2, y: 5, z: 3}
+    - {x: -1, y: 5, z: 3}
+    - {x: 0, y: 5, z: 3}
+    - {x: 1, y: 5, z: 3}
+    - {x: 2, y: 5, z: 3}
+  - name: Co
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.5, y: 1.5, z: 1}
+    color: {r: 0.36078432, g: 0.7882353, b: 0.2901961, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0.65, y: 3, z: -1.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 1
+    - localPosition: {x: 0.5, y: 3.5, z: -1.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 7
+    - localPosition: {x: 0.65, y: 4, z: -1}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 6
+    - localPosition: {x: -0.65, y: 4, z: -1}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 7
+    - localPosition: {x: 0, y: 3, z: -1.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 5
+    cells:
+    - {x: -1, y: 6, z: -3}
+    - {x: 0, y: 6, z: -3}
+    - {x: 1, y: 6, z: -3}
+    - {x: -1, y: 7, z: -3}
+    - {x: 0, y: 7, z: -3}
+    - {x: 1, y: 7, z: -3}
+    - {x: -1, y: 8, z: -3}
+    - {x: 0, y: 8, z: -3}
+    - {x: 1, y: 8, z: -3}
+    - {x: -1, y: 6, z: -2}
+    - {x: 0, y: 6, z: -2}
+    - {x: 1, y: 6, z: -2}
+    - {x: -1, y: 7, z: -2}
+    - {x: 0, y: 7, z: -2}
+    - {x: 1, y: 7, z: -2}
+    - {x: -1, y: 8, z: -2}
+    - {x: 0, y: 8, z: -2}
+    - {x: 1, y: 8, z: -2}
+  - name: Dau
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.5, y: 1, z: 2}
+    color: {r: 0.49019608, g: 0.85882354, b: 0.36078432, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0, y: 4.5, z: -0.85}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 0
+    - localPosition: {x: 0.5, y: 5.15, z: -1.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 5
+    - localPosition: {x: 0, y: 5.15, z: -2.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 7
+    - localPosition: {x: 0.5, y: 4.5, z: -2.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 3
+    cells:
+    - {x: -1, y: 9, z: -5}
+    - {x: 0, y: 9, z: -5}
+    - {x: 1, y: 9, z: -5}
+    - {x: -1, y: 10, z: -5}
+    - {x: 0, y: 10, z: -5}
+    - {x: 1, y: 10, z: -5}
+    - {x: -1, y: 9, z: -4}
+    - {x: 0, y: 9, z: -4}
+    - {x: 1, y: 9, z: -4}
+    - {x: -1, y: 10, z: -4}
+    - {x: 0, y: 10, z: -4}
+    - {x: 1, y: 10, z: -4}
+    - {x: -1, y: 9, z: -3}
+    - {x: 0, y: 9, z: -3}
+    - {x: 1, y: 9, z: -3}
+    - {x: -1, y: 10, z: -3}
+    - {x: 0, y: 10, z: -3}
+    - {x: 1, y: 10, z: -3}
+    - {x: -1, y: 9, z: -2}
+    - {x: 0, y: 9, z: -2}
+    - {x: 1, y: 9, z: -2}
+    - {x: -1, y: 10, z: -2}
+    - {x: 0, y: 10, z: -2}
+    - {x: 1, y: 10, z: -2}
+  - name: ChanTruocTrai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 1, z: 1}
+    color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.35, y: 0.5, z: -0.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 0
+    - localPosition: {x: -0.5, y: 0, z: -0.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 3
+    cells:
+    - {x: -2, y: 0, z: -1}
+    - {x: -1, y: 0, z: -1}
+    - {x: -2, y: 1, z: -1}
+    - {x: -1, y: 1, z: -1}
+    - {x: -2, y: 0, z: 0}
+    - {x: -1, y: 0, z: 0}
+    - {x: -2, y: 1, z: 0}
+    - {x: -1, y: 1, z: 0}
+  - name: ChanTruocPhai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 1, z: 1}
+    color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0.5, y: 0.5, z: 0.15}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 3
+    - localPosition: {x: 0.5, y: 0.5, z: -0.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 2
+    cells:
+    - {x: 1, y: 0, z: -1}
+    - {x: 2, y: 0, z: -1}
+    - {x: 1, y: 1, z: -1}
+    - {x: 2, y: 1, z: -1}
+    - {x: 1, y: 0, z: 0}
+    - {x: 2, y: 0, z: 0}
+    - {x: 1, y: 1, z: 0}
+    - {x: 2, y: 1, z: 0}
+  - name: ChanSauTrai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 1, z: 1}
+    color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.35, y: 0.5, z: 1}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 4
+    - localPosition: {x: -1.15, y: 0.5, z: 1}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 4
+    - localPosition: {x: -1, y: -0.15, z: 1}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 0
+    - localPosition: {x: -0.35, y: 0, z: 1.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 1
+    cells:
+    - {x: -2, y: 0, z: 2}
+    - {x: -1, y: 0, z: 2}
+    - {x: -2, y: 1, z: 2}
+    - {x: -1, y: 1, z: 2}
+    - {x: -2, y: 0, z: 3}
+    - {x: -1, y: 0, z: 3}
+    - {x: -2, y: 1, z: 3}
+    - {x: -1, y: 1, z: 3}
+  - name: ChanSauPhai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1, y: 1, z: 1}
+    color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 1, y: 0, z: 1.65}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 6
+    - localPosition: {x: 0.5, y: -0.15, z: 1.5}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 0
+    - localPosition: {x: 1.15, y: 0, z: 1}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 2
+    cells:
+    - {x: 1, y: 0, z: 2}
+    - {x: 2, y: 0, z: 2}
+    - {x: 1, y: 1, z: 2}
+    - {x: 2, y: 1, z: 2}
+    - {x: 1, y: 0, z: 3}
+    - {x: 2, y: 0, z: 3}
+    - {x: 1, y: 1, z: 3}
+    - {x: 2, y: 1, z: 3}
+  - name: Duoi
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.5, y: 1, z: 3}
+    color: {r: 0.49019608, g: 0.85882354, b: 0.36078432, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0.5, y: 1.35, z: 3}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 5
+    - localPosition: {x: 0.65, y: 1.5, z: 3.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 4
+    - localPosition: {x: -0.5, y: 2.15, z: 3.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 6
+    - localPosition: {x: -0.65, y: 2, z: 2.5}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 0
+    - localPosition: {x: 0.65, y: 2, z: 2}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 1
+    - localPosition: {x: 0.5, y: 2.15, z: 3.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 3
+    - localPosition: {x: -0.5, y: 1.5, z: 3.65}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 5
+    - localPosition: {x: 0, y: 1.35, z: 3.5}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 5
+    - localPosition: {x: -0.5, y: 1.35, z: 3}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 6
+    - localPosition: {x: 0.65, y: 1.5, z: 2.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 7
+    cells:
+    - {x: -1, y: 3, z: 4}
+    - {x: 0, y: 3, z: 4}
+    - {x: 1, y: 3, z: 4}
+    - {x: -1, y: 4, z: 4}
+    - {x: 0, y: 4, z: 4}
+    - {x: 1, y: 4, z: 4}
+    - {x: -1, y: 3, z: 5}
+    - {x: 0, y: 3, z: 5}
+    - {x: 1, y: 3, z: 5}
+    - {x: -1, y: 4, z: 5}
+    - {x: 0, y: 4, z: 5}
+    - {x: 1, y: 4, z: 5}
+    - {x: -1, y: 3, z: 6}
+    - {x: 0, y: 3, z: 6}
+    - {x: 1, y: 3, z: 6}
+    - {x: -1, y: 4, z: 6}
+    - {x: 0, y: 4, z: 6}
+    - {x: 1, y: 4, z: 6}
+    - {x: -1, y: 3, z: 7}
+    - {x: 0, y: 3, z: 7}
+    - {x: 1, y: 3, z: 7}
+    - {x: -1, y: 4, z: 7}
+    - {x: 0, y: 4, z: 7}
+    - {x: 1, y: 4, z: 7}
+    - {x: 0, y: 3, z: 8}
+    - {x: 0, y: 3, z: 9}
+  - name: Gai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 0.5, y: 1, z: 2}
+    color: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0, y: 3.5, z: 1.35}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 7
+    - localPosition: {x: -0.15, y: 3, z: 0.5}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 0
+    - localPosition: {x: 0, y: 3.5, z: 0.35}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 4
+    cells:
+    - {x: 0, y: 6, z: 0}
+    - {x: 0, y: 6, z: 1}
+    - {x: 0, y: 7, z: 1}
+    - {x: 0, y: 6, z: 2}
+    - {x: 0, y: 6, z: 3}
+    - {x: 0, y: 7, z: 3}
+  - name: Bung
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 1.5, y: 1.5, z: 0.5}
+    color: {r: 1, g: 0.94509804, b: 0.7882353, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 0, y: 2.15, z: -1.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 1
+    - localPosition: {x: 0.5, y: 1.5, z: -1.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 5
+    - localPosition: {x: -0.5, y: 1, z: -1.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 4
+    cells:
+    - {x: -1, y: 2, z: -3}
+    - {x: 0, y: 2, z: -3}
+    - {x: 1, y: 2, z: -3}
+    - {x: -1, y: 3, z: -3}
+    - {x: 0, y: 3, z: -3}
+    - {x: 1, y: 3, z: -3}
+    - {x: -1, y: 4, z: -3}
+    - {x: 0, y: 4, z: -3}
+    - {x: 1, y: 4, z: -3}
+  - name: TayTrai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 0.5, y: 1, z: 1}
+    color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: -0.85, y: 1.5, z: -2}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 7
+    - localPosition: {x: -1, y: 2.15, z: -2}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 3
+    cells:
+    - {x: -2, y: 3, z: -4}
+    - {x: -2, y: 4, z: -4}
+    - {x: -2, y: 3, z: -3}
+    - {x: -2, y: 4, z: -3}
+  - name: TayPhai
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 0.5, y: 1, z: 1}
+    color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 1.15, y: 1.5, z: -2}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 4
+    - localPosition: {x: 1.15, y: 2, z: -1.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 3
+    cells:
+    - {x: 2, y: 3, z: -4}
+    - {x: 2, y: 4, z: -4}
+    - {x: 2, y: 3, z: -3}
+    - {x: 2, y: 4, z: -3}
+  - name: Mat
+    shape: 7
+    position: {x: -0, y: -2.5, z: -1}
+    rotation: {x: 0, y: 0, z: 0}
+    size: {x: 2.5, y: 0.5, z: 0.5}
+    color: {r: 0.22745098, g: 0.22745098, b: 0.28235295, a: 1}
+    isCore: 0
+    screws:
+    - localPosition: {x: 1, y: 4.85, z: -2}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 2
+    - localPosition: {x: -1, y: 5.15, z: -2}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 2
+    cells:
+    - {x: -2, y: 10, z: -4}
+    - {x: 2, y: 10, z: -4}
+  boxOrder: 06000000010000000400000003000000070000000300000001000000020000000000000006000000050000000400000007000000020000000000000005000000

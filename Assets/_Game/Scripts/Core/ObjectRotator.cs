@@ -56,6 +56,12 @@ namespace NutAway
         /// <summary>Phát ra khi người chơi bắt đầu kéo để xoay (dùng để tắt gợi ý "kéo để xoay").</summary>
         public event Action DragStarted;
 
+        /// <summary>Người chơi bắt đầu nhấn (1 ngón) tại vị trí màn hình này (dùng để nhìn xuyên mảnh khi giữ tay).</summary>
+        public event Action<Vector2> Pressed;
+
+        /// <summary>Kết thúc lần nhấn: thả tay, chuyển sang chụm 2 ngón, hoặc game tạm dừng.</summary>
+        public event Action Released;
+
         /// <summary>ObjectRotator của scene đang chạy (để Effects.Shake tìm được camera).</summary>
         public static ObjectRotator Current { get; private set; }
 
@@ -118,7 +124,7 @@ namespace NutAway
         private void Update()
         {
             // Game tạm dừng (popup Cài đặt đang mở): bỏ thao tác đang dở, không xoay.
-            if (GameManager.Paused) { _pressed = false; IsDragging = false; _velocity = Vector2.zero; return; }
+            if (GameManager.Paused) { EndPress(); _velocity = Vector2.zero; return; }
 
             if (!HandlePinch()) HandlePointer();
             HandleScroll();
@@ -152,6 +158,7 @@ namespace NutAway
                 IsDragging = false;
                 _pressPos = _lastPos = pos;
                 _velocity = Vector2.zero;   // chạm vào là "giữ" vật thể lại
+                Pressed?.Invoke(pos);
             }
 
             if (!_pressed) return;
@@ -172,9 +179,17 @@ namespace NutAway
             if (pointer.press.wasReleasedThisFrame)
             {
                 if (!IsDragging) { _velocity = Vector2.zero; Tapped?.Invoke(pos); }
-                _pressed = false;
-                IsDragging = false;
+                EndPress();
             }
+        }
+
+        /// <summary>Kết thúc thao tác nhấn hiện tại (nếu có) và báo <see cref="Released"/>.</summary>
+        private void EndPress()
+        {
+            bool was = _pressed;
+            _pressed = false;
+            IsDragging = false;
+            if (was) Released?.Invoke();
         }
 
         /// <summary>Rung camera trong <paramref name="duration"/> giây.</summary>
@@ -203,8 +218,7 @@ namespace NutAway
             _lastPinch = d;
 
             // Đang chụm thì huỷ thao tác 1 ngón (không tính là chạm/kéo).
-            _pressed = false;
-            IsDragging = false;
+            EndPress();
             return true;
         }
 
@@ -222,7 +236,11 @@ namespace NutAway
         private void Rotate(Vector2 deg)
         {
             var t = cam.transform;
+            if (float.IsNaN(deg.x) || float.IsNaN(deg.y)) return;
             _rotation = Quaternion.AngleAxis(-deg.x, t.up) * Quaternion.AngleAxis(deg.y, t.right) * _rotation;
+            // Nhân quaternion liên tục mỗi frame làm sai số làm tròn cộng dồn, độ dài lệch khỏi 1
+            // → MoveRotation báo "Rotation quaternions must be unit length". Chuẩn hoá lại sau mỗi lần xoay.
+            _rotation = Quaternion.Normalize(_rotation);
         }
 
         private void UpdateCamera()

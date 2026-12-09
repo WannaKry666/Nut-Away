@@ -3,7 +3,21 @@ using UnityEngine;
 
 namespace NutAway
 {
-    public enum PieceShape { Box, Cylinder }
+    /// <summary>
+    /// Hình dạng mảnh. Thêm hình mới thì luôn thêm vào CUỐI (file level lưu hình bằng số thứ tự).
+    /// Các hình từ Prism3 trở đi là lăng trụ: mặt cắt trong mặt XZ, đùn theo Y (xem <see cref="ShapeMeshes"/>).
+    /// </summary>
+    public enum PieceShape
+    {
+        Box,        // hộp: vuông, chữ nhật, tấm, thanh, khối dày
+        Cylinder,   // trụ tròn
+        Prism3,     // lăng trụ tam giác
+        Hex,        // lăng trụ lục giác
+        LShape,     // khối chữ L
+        Tee,        // khối chữ T
+        Cross,      // khối chữ thập
+        Voxel,      // ghép từ các ô vuông cạnh Piece.CellSize (danh sách ô trong Piece.Cells)
+    }
 
     /// <summary>
     /// Một mảnh của vật thể 3D (vách, mái, cửa, thanh ngang...). Được giữ bởi các ốc là con của nó.
@@ -25,7 +39,8 @@ namespace NutAway
     {
         [SerializeField] private PieceShape shape = PieceShape.Box;
 
-        [Tooltip("Kích thước theo trục local X, Y, Z. Cylinder: X = Z = đường kính, Y = chiều cao.")]
+        [Tooltip("Kích thước theo trục local X, Y, Z. Cylinder: X = Z = đường kính, Y = chiều cao. " +
+                 "Lăng trụ (tam giác, lục giác, L, T, chữ thập): X, Z = khung bao mặt cắt, Y = độ dày.")]
         [SerializeField] private Vector3 size = new Vector3(2f, 2f, 0.2f);
 
         [SerializeField] private Color color = new Color(0.85f, 0.70f, 0.50f);
@@ -33,10 +48,16 @@ namespace NutAway
         [Tooltip("Mảnh lõi: khung giữ cố định, không có ốc, không rơi.")]
         [SerializeField] private bool isCore;
 
+        [Tooltip("Chỉ dùng cho hình Voxel: các ô (toạ độ nguyên, local của mảnh). Ô (x, y, z) có tâm tại (x, y, z) × CellSize.")]
+        [SerializeField] private List<Vector3Int> cells = new List<Vector3Int>();
+
         [Header("Tham chiếu trong prefab")]
         [SerializeField] private Transform body;
         [SerializeField] private Mesh boxMesh;
         [SerializeField] private Mesh cylinderMesh;
+
+        /// <summary>Cạnh một ô voxel (đơn vị thế giới). Bằng khoảng cách tối thiểu giữa hai ốc, nên mỗi mặt ô vừa một ốc.</summary>
+        public const float CellSize = 0.5f;
 
         private static readonly List<Piece> s_All = new List<Piece>();
 
@@ -45,10 +66,24 @@ namespace NutAway
         private HingeJoint _hinge;
         private bool _fallen;
 
+        // ----- Nhìn xuyên: giữ tay trên mảnh thì mảnh mờ đi để thấy các ốc bị che phía sau -----
+        private const float GhostAlpha = 0.25f;      // độ đặc khi mờ hẳn (0 = vô hình, 1 = đặc)
+        private const float GhostFadeSpeed = 8f;     // tốc độ chuyển mờ/đặc (đơn vị alpha mỗi giây)
+        private static Material s_GhostMaterial;     // material URP Lit Transparent dùng chung, nạp từ Resources
+        private Material _normalMaterial;            // material thường (skin) để trả lại khi hết mờ
+        private bool _seeThrough;                    // đang được giữ tay → muốn mờ
+        private float _alpha = 1f;                   // độ đặc hiện tại, chạy dần về đích
+
+        // ----- Mảnh treo trên 1 ốc: xoay chậm, êm để không rối mắt -----
+        private const float HangDamping = 4f;        // cản xoay khi treo (càng lớn càng nhanh dừng)
+        private const float HangMaxSpeed = 3f;       // tốc độ xoay tối đa khi treo (rad/giây ≈ 170°/giây)
+        private const float HangKick = 0.25f;        // cú đẩy nhẹ lúc vừa treo để thấy mảnh bắt đầu lắc
+
         public PieceShape Shape => shape;
         public Vector3 Size => size;
         public Color Color => color;
         public bool IsCore => isCore;
+        public IReadOnlyList<Vector3Int> Cells => cells;
         public bool HasFallen => _fallen;
         public int ScrewCount => _screws.Count;
 
@@ -71,7 +106,9 @@ namespace NutAway
         private void Start()
         {
             // Giống Plate: đợi Start để mọi ốc con đã được tạo.
-            GetComponentsInChildren(_screws);
+            // Gộp (không ghi đè) vì LevelLoader có thể đã thêm ốc của mảnh khác xuyên qua mảnh này (AddPin).
+            foreach (var s in GetComponentsInChildren<Screw>())
+                if (!_screws.Contains(s)) _screws.Add(s);
 
             // Các mảnh không va vào nhau, chỉ "chặn đường rút ốc" (kiểm tra bằng cast).
             foreach (var other in s_All)
@@ -87,27 +124,83 @@ namespace NutAway
         {
             if (_fallen && transform.position.y < -30f)
                 Destroy(gameObject);
+            UpdateSeeThrough();
         }
 
-        public void Setup(PieceShape newShape, Vector3 newSize, Color newColor, bool core)
+        /// <summary>Bật/tắt nhìn xuyên (ScrewInput gọi khi người chơi nhấn giữ / thả tay trên mảnh).</summary>
+        public void SetSeeThrough(bool on)
+        {
+            if (_fallen) on = false;
+            _seeThrough = on;
+        }
+
+        /// <summary>Chạy alpha dần về đích; đổi sang material trong suốt khi bắt đầu mờ, trả lại material thường khi đặc hẳn.</summary>
+        private void UpdateSeeThrough()
+        {
+            float goal = _seeThrough ? GhostAlpha : 1f;
+            if (Mathf.Approximately(_alpha, goal)) return;
+            if (body == null) return;
+
+            var r = body.GetComponent<Renderer>();
+            if (s_GhostMaterial == null) s_GhostMaterial = Resources.Load<Material>("PieceGhost");
+            if (r == null || s_GhostMaterial == null) return;
+
+            // Material đặc (Opaque) không vẽ được độ trong, nên lúc mờ phải đổi sang material Transparent.
+            if (_alpha >= 1f)
+            {
+                _normalMaterial = r.sharedMaterial;
+                r.sharedMaterial = s_GhostMaterial;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            _alpha = Mathf.MoveTowards(_alpha, goal, GhostFadeSpeed * Time.deltaTime);
+
+            if (_alpha >= 1f)
+            {
+                r.sharedMaterial = _normalMaterial;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+            ApplyColor(r);
+        }
+
+        /// <param name="newCells">Chỉ dùng khi hình là Voxel (Size khi đó tự tính theo khung bao các ô). null = giữ ô cũ.</param>
+        public void Setup(PieceShape newShape, Vector3 newSize, Color newColor, bool core, IEnumerable<Vector3Int> newCells = null)
         {
             shape = newShape;
             size = newSize;
             color = newColor;
             isCore = core;
+            if (newCells != null) cells = new List<Vector3Int>(new HashSet<Vector3Int>(newCells));
+            if (shape == PieceShape.Voxel && cells.Count == 0) cells.Add(Vector3Int.zero);   // voxel có ít nhất 1 ô
+            ApplyVisuals();
+        }
+
+        /// <summary>Thay danh sách ô (Level Editor: vẽ voxel). Không đổi hình, màu.</summary>
+        public void SetCells(IEnumerable<Vector3Int> newCells)
+        {
+            cells = new List<Vector3Int>(new HashSet<Vector3Int>(newCells));
+            if (cells.Count == 0) cells.Add(Vector3Int.zero);
             ApplyVisuals();
         }
 
         public void SetSkin(Material material)
         {
             if (body == null || material == null) return;
-            body.GetComponent<Renderer>().sharedMaterial = material;
+            // Đang mờ thì chỉ nhớ skin mới, hết mờ sẽ tự gắn lại.
+            if (_alpha < 1f) _normalMaterial = material;
+            else body.GetComponent<Renderer>().sharedMaterial = material;
             ApplyVisuals();
+        }
+
+        /// <summary>Một ốc của mảnh khác xuyên qua mảnh này: tính là một ốc giữ mảnh.</summary>
+        public void AddPin(Screw screw)
+        {
+            if (!_screws.Contains(screw)) _screws.Add(screw);
         }
 
         public void RemoveScrew(Screw screw)
         {
-            _screws.Remove(screw);
+            if (!_screws.Remove(screw) || _fallen) return;
             UpdatePhysicsState();
         }
 
@@ -130,12 +223,19 @@ namespace NutAway
                 _hinge.anchor = transform.InverseTransformPoint(screw.position);
                 _hinge.axis = transform.InverseTransformDirection(screw.forward); // trục ốc
                 _hinge.autoConfigureConnectedAnchor = true;
+                // Cản xoay nhiều hơn và giới hạn tốc độ để mảnh lắc chậm, êm (trước đây quay quá nhanh, rối mắt).
+                _rb.angularDamping = HangDamping;
+                _rb.maxAngularVelocity = HangMaxSpeed;
                 // Đẩy nhẹ để thấy ngay mảnh bắt đầu xoay quanh ốc.
-                _rb.AddTorque(screw.forward * Random.Range(-1f, 1f), ForceMode.Impulse);
+                _rb.AddTorque(screw.forward * Random.Range(-HangKick, HangKick), ForceMode.Impulse);
             }
             else
             {
                 if (_hinge != null) Destroy(_hinge);
+                // Rơi thì trả lại cản và tốc độ thường để mảnh lộn vòng tự nhiên.
+                _rb.angularDamping = 0.6f;
+                _rb.maxAngularVelocity = 7f;
+                _seeThrough = false;   // mảnh đã rơi thì đặc lại
                 _fallen = true;
                 foreach (var c in Colliders) c.enabled = false;   // mảnh đang rơi không che ốc nào
                 Sfx.Play(SfxType.PieceFall, Random.Range(0.9f, 1.1f));
@@ -155,16 +255,50 @@ namespace NutAway
         private void OnValidate()
         {
             size = Vector3.Max(size, Vector3.one * 0.1f);
-            ApplyVisuals();
+            if (shape == PieceShape.Voxel && cells.Count == 0) cells.Add(Vector3Int.zero);
+            // Trong OnValidate không được thêm component. Thiếu BoxCollider cho hình ghép (L, T, chữ thập)
+            // thì đợi Editor rảnh rồi dựng lại.
+            if (!ApplyVisuals(false))
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.delayCall += () => { if (this != null) ApplyVisuals(); };
+#endif
+            }
         }
 
-        private void ApplyVisuals()
+        /// <summary>
+        /// Độ dày mảnh theo một hướng (thế giới): bề dày khung bao của mảnh đo dọc hướng đó.
+        /// Ốc đặt trên mặt phẳng của mảnh thì đây đúng bằng quãng thân ốc đi xuyên qua chính mảnh này.
+        /// </summary>
+        public float ThicknessAlong(Vector3 worldDir)
         {
-            if (body == null) return;
+            Vector3 d = transform.InverseTransformDirection(worldDir.normalized);
+            return Mathf.Abs(d.x) * size.x + Mathf.Abs(d.y) * size.y + Mathf.Abs(d.z) * size.z;
+        }
+
+        /// <summary>Gán mesh, scale và collider theo hình. Trả về false nếu còn thiếu collider mà không được phép thêm.</summary>
+        private bool ApplyVisuals(bool canAddComponents = true)
+        {
+            if (body == null) return true;
 
             var mf = body.GetComponent<MeshFilter>();
-            var box = body.GetComponent<BoxCollider>();
+            var boxes = body.GetComponents<BoxCollider>();
             var meshCol = body.GetComponent<MeshCollider>();
+            bool complete = true;
+
+            // Hình ghép từ nhiều hộp (L, T, chữ thập, voxel) cần nhiều BoxCollider: thêm cho đủ nếu được phép.
+            var parts = shape == PieceShape.Voxel ? ShapeMeshes.VoxelBoxes(cells, CellSize) : ShapeMeshes.ColliderBoxes(shape);
+            if (parts.Length > boxes.Length)
+            {
+                if (canAddComponents)
+                {
+                    for (int i = boxes.Length; i < parts.Length; i++) body.gameObject.AddComponent<BoxCollider>();
+                    boxes = body.GetComponents<BoxCollider>();
+                }
+                else complete = false;
+            }
+            foreach (var b in boxes) b.enabled = false;
+            if (meshCol != null) meshCol.enabled = false;
 
             if (shape == PieceShape.Cylinder)
             {
@@ -172,24 +306,63 @@ namespace NutAway
                 // Mesh Cylinder của Unity cao 2 đơn vị, nên scale Y = chiều cao / 2.
                 body.localScale = new Vector3(size.x, size.y * 0.5f, size.z);
                 if (meshCol != null) { meshCol.sharedMesh = cylinderMesh; meshCol.convex = true; meshCol.enabled = !_fallen; }
-                if (box != null) box.enabled = false;
+            }
+            else if (shape == PieceShape.Voxel)
+            {
+                // Voxel: mesh ở toạ độ thật nên Body không scale. Size = khung bao các ô (ThicknessAlong dùng để tính thân ốc).
+                size = ShapeMeshes.VoxelBounds(cells, CellSize).size;
+                if (mf != null) mf.sharedMesh = ShapeMeshes.VoxelMesh(cells, CellSize);
+                body.localScale = Vector3.one;
+                for (int i = 0; i < parts.Length && i < boxes.Length; i++)
+                {
+                    boxes[i].center = parts[i].center;
+                    boxes[i].size = parts[i].size;
+                    boxes[i].enabled = !_fallen;
+                }
+            }
+            else if (shape == PieceShape.Box)
+            {
+                // Hộp bo cạnh nhẹ (kiểu đồ chơi nhựa), thay cho Cube gốc (boxMesh) trước đây.
+                if (mf != null) mf.sharedMesh = ShapeMeshes.RoundedUnitBox(size);
+                body.localScale = size;
+                if (boxes.Length > 0) { boxes[0].size = Vector3.one; boxes[0].center = Vector3.zero; boxes[0].enabled = !_fallen; }
             }
             else
             {
-                if (mf != null) mf.sharedMesh = boxMesh;
+                // Lăng trụ: mesh đơn vị sinh bằng code, Body scale theo Size.
+                var mesh = ShapeMeshes.Get(shape);
+                if (mf != null) mf.sharedMesh = mesh;
                 body.localScale = size;
-                if (box != null) { box.size = Vector3.one; box.center = Vector3.zero; box.enabled = !_fallen; }
-                if (meshCol != null) meshCol.enabled = false;
+                if (ShapeMeshes.IsConvex(shape))
+                {
+                    if (meshCol != null) { meshCol.sharedMesh = mesh; meshCol.convex = true; meshCol.enabled = !_fallen; }
+                }
+                else
+                {
+                    // Hình lõm: MeshCollider lõm không dùng được khi mảnh treo/rơi (Rigidbody động), nên ghép bằng hộp.
+                    for (int i = 0; i < parts.Length && i < boxes.Length; i++)
+                    {
+                        boxes[i].center = parts[i].center;
+                        boxes[i].size = parts[i].size;
+                        boxes[i].enabled = !_fallen;
+                    }
+                }
             }
 
             var r = body.GetComponent<Renderer>();
-            if (r != null)
-            {
-                var block = new MaterialPropertyBlock();
-                r.GetPropertyBlock(block);
-                block.SetColor("_BaseColor", color);
-                r.SetPropertyBlock(block);
-            }
+            if (r != null) ApplyColor(r);
+            return complete;
+        }
+
+        /// <summary>Gán màu mảnh (kèm độ đặc hiện tại) qua MaterialPropertyBlock, không tạo material mới.</summary>
+        private void ApplyColor(Renderer r)
+        {
+            var block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            var c = color;
+            c.a = _alpha;
+            block.SetColor("_BaseColor", c);
+            r.SetPropertyBlock(block);
         }
     }
 }

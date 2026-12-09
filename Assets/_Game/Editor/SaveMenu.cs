@@ -15,6 +15,16 @@ namespace NutAway.EditorTools
             Debug.Log("Đã xoá dữ liệu lưu: " + SaveSystem.FilePath);
         }
 
+        /// <summary>Đặt tiến độ = level cuối trong LevelDatabase: chọn chơi được mọi màn trên bản đồ Home.</summary>
+        [MenuItem("Tools/Nut Away/Mở khoá tất cả màn")]
+        public static void UnlockAll()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<LevelDatabase>("Assets/_Game/Levels/LevelDatabase.asset");
+            SaveSystem.Load();   // đọc lại file, tránh ghi đè bằng dữ liệu cũ trong bộ nhớ
+            LevelProgress.CurrentIndex = db.levels.Count - 1;   // setter tự gọi SaveSystem.Save()
+            Debug.Log($"Đã mở khoá {db.levels.Count} màn ({SaveSystem.FilePath}).");
+        }
+
         [MenuItem("Tools/Nut Away/Mở thư mục chứa file lưu")]
         private static void Reveal() => EditorUtility.RevealInFinder(SaveSystem.FilePath);
     }

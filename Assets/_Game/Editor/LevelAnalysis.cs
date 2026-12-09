@@ -28,7 +28,11 @@ namespace NutAway.EditorTools
             public List<int> screwPiece = new List<int>();
             public List<List<int>> blockers = new List<List<int>>();   // chỉ số mảnh chặn từng ốc
             public List<bool> pieceCore = new List<bool>();
-            public List<int> pieceScrews = new List<int>();
+            public List<int> pieceScrews = new List<int>();             // số ốc GHIM mỗi mảnh (ốc của nó + ốc khác xuyên qua)
+            public List<List<int>> screwPins = new List<List<int>>();   // các mảnh mỗi ốc ghim (gồm cả mảnh chứa ốc)
+
+            /// <summary>Các mảnh ốc s ghim. Đồ thị dựng tay (không có screwPins) thì chỉ là mảnh chứa ốc.</summary>
+            public IReadOnlyList<int> Pins(int s) => s < screwPins.Count ? screwPins[s] : new[] { screwPiece[s] };
         }
 
         public struct Result
@@ -54,7 +58,10 @@ namespace NutAway.EditorTools
                 for (int i = 0; i < pieces.Count; i++)
                 {
                     g.pieceCore.Add(level.pieces[i].isCore);
-                    g.pieceScrews.Add(level.pieces[i].screws.Count);
+                    g.pieceScrews.Add(0);
+                }
+                for (int i = 0; i < pieces.Count; i++)
+                {
                     // Thứ tự ốc con giống thứ tự trong PieceData vì CreatePiece tạo lần lượt.
                     foreach (var s in pieces[i].GetComponentsInChildren<Screw>())
                     {
@@ -62,6 +69,12 @@ namespace NutAway.EditorTools
                         g.screwColor.Add(s.Color);
                         g.screwPiece.Add(i);
                         g.blockers.Add(tmp.Select(p => pieces.IndexOf(p)).Where(k => k >= 0).ToList());
+                        // Ốc xuyên nhiều mảnh: ghim mảnh của nó + mọi mảnh thân ốc đi qua.
+                        s.FindPinned(tmp);
+                        var pins = new List<int> { i };
+                        pins.AddRange(tmp.Select(p => pieces.IndexOf(p)).Where(k => k >= 0 && k != i));
+                        g.screwPins.Add(pins);
+                        foreach (var p in pins) g.pieceScrews[p]++;
                     }
                 }
             }
@@ -145,9 +158,11 @@ namespace NutAway.EditorTools
                 moves++;
                 removed[pick] = true;
                 remaining--;
-                int p = g.screwPiece[pick];
-                left[p]--;
-                if (NotBlocking(p)) gone[p] = true;
+                foreach (int p in g.Pins(pick))
+                {
+                    left[p]--;
+                    if (NotBlocking(p)) gone[p] = true;
+                }
 
                 var c = g.screwColor[pick];
                 int box = OpenBoxFor(c);

@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+namespace NutAway.EditorTools
+{
+    /// <summary>
+    /// Dựng 20 màn voxel từ <see cref="VoxelLibrary"/>:
+    ///  1. Mô hình → các mảnh voxel (chưa có ốc).
+    ///  2. Tự đặt ốc (<see cref="PlaceScrews"/>) lên mặt lộ ra của từng mảnh, theo thứ tự "bóc lớp" để luôn tháo được.
+    ///  3. Phần chung với màn cũ (<see cref="FinishLevel"/>): kiểm tra hình, tô màu + thứ tự hộp theo lời giải, đo solver, ghi file.
+    ///
+    /// Menu: Tools > Nut Away > Tạo màn voxel 1–20. Mỗi màn mất từ vài giây tới khoảng một phút (Unity đứng trong lúc dựng).
+    /// </summary>
+    public static partial class LevelBuilder
+    {
+        /// <summary>Thông số từng màn: số ốc mong muốn, số màu, số ô khay mục tiêu khi chơi hoàn hảo.</summary>
+        private static readonly (int screws, int colors, int tray)[] VoxelSpecs =
+        {
+            (12, 3, 0), (12, 3, 0), (15, 3, 0), (18, 4, 1), (21, 4, 1),     // 1–5: dạy luật
+            (24, 5, 2), (27, 5, 2), (27, 5, 2), (30, 5, 2), (30, 5, 2),     // 6–10
+            (33, 6, 2), (33, 6, 2), (36, 6, 2), (36, 6, 2), (39, 6, 2),     // 11–15
+            (42, 7, 3), (42, 7, 3), (45, 7, 3), (45, 7, 3), (48, 8, 3),     // 16–20
+        };
+
+        private const float SameFaceSpacing = 0.7f;    // hai ốc cùng mặt phẳng: cách ≥ 0.7 (không sát nhau như 0.5)
+        private const float CornerSpacing = 0.5f;      // hai ốc trên hai mặt khác hướng
+
+        [MenuItem("Tools/Nut Away/Tạo màn voxel 1–20")]
+        public static void BuildVoxelMenu()
+        {
+            if (!EditorUtility.DisplayDialog("Nut Away", "Dựng lại 20 màn voxel (ghi đè Level_01..20). Unity sẽ đứng vài phút.", "Dựng", "Huỷ")) return;
+            Debug.Log(BuildVoxelRange(1, VoxelLibrary.Count));
+        }
+
+        /// <summary>Dựng các màn voxel from..to, ghi file và trả về bảng báo cáo.</summary>
+        public static string BuildVoxelRange(int from, int to, bool shapeOnly = false)
+        {
+            var piecePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PiecePrefabPath).GetComponent<Piece>();
+            var screwPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ScrewPrefabPath).GetComponent<Screw>();
+            var db = shapeOnly ? null : AssetDatabase.LoadAssetAtPath<LevelDatabase>($"{LevelDir}/LevelDatabase.asset");
+            var sb = new StringBuilder();
+            for (int number = from; number <= to; number++)
+            {
+                var t0 = DateTime.Now;
+                sb.Append(BuildVoxel(number, db, piecePrefab, screwPrefab, shapeOnly));
+                sb.AppendLine($" ({(DateTime.Now - t0).TotalSeconds:0.0}s)");
+            }
+            if (db != null)
+            {
+                EditorUtility.SetDirty(db);
+                AssetDatabase.SaveAssets();
+            }
+            return sb.ToString();
+        }
+
+        private static string BuildVoxel(int number, LevelDatabase db, Piece piecePrefab, Screw screwPrefab, bool shapeOnly)
+        {
+            var model = VoxelLibrary.Get(number);
+            var spec = VoxelSpecs[number - 1];
+            string head = $"{number:00} | {model.name}";
+
+            // Thử nhiều cách đặt ốc (seed khác nhau) tới khi được một bản hợp lệ: mọi mảnh ≥ 2 ốc giữ, bóc lớp tháo được hết.
+            string lastError = "";
+            for (int attempt = 0; attempt < 40; attempt++)
+            {
+                var rng = new System.Random(number * 977 + attempt * 31);
+                var pieces = PlaceScrews(model, spec.screws, rng, out lastError);
+                if (pieces == null) continue;
+
+                var level = ScriptableObject.CreateInstance<LevelData>();
+                level.pieces = pieces;
+                var problems = CheckGeometry(level);
+                if (problems.Count == 0) problems = CheckPhysical(level, piecePrefab, screwPrefab);
+                if (problems.Count > 0) { lastError = string.Join("; ", problems.Take(4)); UnityEngine.Object.DestroyImmediate(level); continue; }
+
+                var g = LevelAnalysis.Analyze(level, piecePrefab, screwPrefab);
+                var weak = Enumerable.Range(0, pieces.Count).Where(p => g.pieceScrews[p] < 2).ToList();
+                var layer = PeelLayers(g);
+                if (weak.Count > 0 || layer == null)
+                {
+                    lastError = weak.Count > 0 ? "mảnh < 2 ốc giữ: " + string.Join(", ", weak.Select(p => pieces[p].name))
+                                               : "kẹt — " + DescribeStuck(g, level);
+                    UnityEngine.Object.DestroyImmediate(level);
+                    continue;
+                }
+                return FinishLevel(head + $" (lần đặt ốc {attempt + 1})", number, spec.colors, spec.tray, level, db, piecePrefab, screwPrefab, shapeOnly);
+            }
+            return $"{head} | LỖI ĐẶT ỐC: {lastError}";
+        }
+
+        // ====================================================================
+        //  Tự đặt ốc
+        // ====================================================================
+        private class Cand
+        {
+            public int piece;
+            public Vector3Int cell, n;
+            public Vector3 surface;          // tâm mặt ô (toạ độ mô hình, đơn vị thế giới)
+            public HashSet<int> blockers;    // các mảnh nằm trên đường rút ốc (theo cột ô phía trước mặt)
+        }
+
+        private static readonly Vector3Int[] Dirs6 =
+        {
+            Vector3Int.right, Vector3Int.left, Vector3Int.up, Vector3Int.down, new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1),
+        };
+
+        /// <summary>
+        /// Đặt ốc vào giữa mặt lộ ra của các ô.
+        ///  - "Bóc lớp" theo mảnh: lượt 0 là các mảnh có ≥2 mặt không bị gì chặn; gỡ chúng đi thì lượt 1 là các mảnh
+        ///    lộ thêm mặt... Ốc của mảnh ở lượt k chỉ được đặt ở chỗ mà mọi mảnh chặn đều thuộc lượt nhỏ hơn k,
+        ///    nên luôn có thứ tự tháo (không vòng kẹt). Ưu tiên chỗ bị mảnh khác che để có chiều sâu.
+        ///  - Đầu ốc tại tâm mặt ô (bán kính 0.2 &lt; nửa ô 0.25) nên luôn nằm trọn trên mặt; đường rút của ốc
+        ///    (khối cầu bán kính 0.18) chỉ quét đúng cột ô phía trước, nên tính chặn theo lưới ô là đủ.
+        /// Trả về null nếu không đặt được (báo lý do qua <paramref name="error"/>).
+        /// </summary>
+        private static List<PieceData> PlaceScrews(VoxelModel model, int target, System.Random rng, out string error)
+        {
+            error = "";
+            var pieces = model.ToPieces();
+            int P = pieces.Count;
+            var occ = new Dictionary<Vector3Int, int>();
+            for (int p = 0; p < P; p++)
+                foreach (var c in pieces[p].cells) occ[c] = p;
+            Vector3Int min = occ.Keys.Aggregate(Vector3Int.Min), max = occ.Keys.Aggregate(Vector3Int.Max);
+            int reach = Mathf.Max(max.x - min.x, max.y - min.y, max.z - min.z) + 1;
+            float cs = Piece.CellSize;
+
+            // --- Mọi chỗ có thể đặt ốc ---
+            var cands = new List<Cand>[P];
+            for (int p = 0; p < P; p++)
+            {
+                cands[p] = new List<Cand>();
+                foreach (var c in pieces[p].cells)
+                    foreach (var n in Dirs6)
+                    {
+                        if (occ.ContainsKey(c + n)) continue;   // mặt sát ô khác: không lộ ra
+                        var blockers = new HashSet<int>();
+                        for (int k = 2; k <= reach; k++)
+                            if (occ.TryGetValue(c + n * k, out int q) && q != p) blockers.Add(q);
+                        cands[p].Add(new Cand { piece = p, cell = c, n = n, surface = ((Vector3)c + (Vector3)n * 0.5f) * cs, blockers = blockers });
+                    }
+            }
+
+            // --- Thứ tự tháo mảnh: mảnh "ngoài" (che nhiều chỗ của mảnh khác) trước, mảnh "trong" (bị che nhiều) sau ---
+            // Mảnh đứng sau được đặt ốc ở chỗ bị các mảnh đứng trước che → có chiều sâu mà không bao giờ vòng kẹt.
+            var score = new float[P];
+            for (int p = 0; p < P; p++)
+                foreach (var c in cands[p])
+                    foreach (int q in c.blockers) { score[q] += 1f; score[p] -= 1f; }
+            var order = Enumerable.Range(0, P).OrderByDescending(p => score[p] + (float)rng.NextDouble() * 1.5f).ToList();
+            // Sửa thứ tự: mảnh nào chưa có đủ 2 chỗ không bị mảnh đứng sau che thì dời xuống cuối.
+            for (int iter = 0; ; iter++)
+            {
+                int bad = -1;
+                for (int i = 0; i < P && bad < 0; i++)
+                {
+                    var before = new HashSet<int>(order.Take(i));
+                    if (cands[order[i]].Count(c => c.blockers.All(before.Contains)) < 2) bad = i;
+                }
+                if (bad < 0) break;
+                if (iter > P * P)
+                {
+                    error = "mảnh không bao giờ lộ đủ 2 mặt: " + pieces[order[bad]].name;
+                    return null;
+                }
+                int moved = order[bad];
+                order.RemoveAt(bad);
+                order.Add(moved);
+            }
+            var stage = new int[P];
+            for (int i = 0; i < P; i++) stage[order[i]] = i;
+
+            // --- Số ốc mỗi mảnh: tối thiểu 2, phần dư chia theo diện tích lộ ra ---
+            var quota = Enumerable.Repeat(2, P).ToArray();
+            int extra = target - 2 * P;
+            var cap = Enumerable.Range(0, P).Select(p => Mathf.Max(2, cands[p].Count / 4)).ToArray();
+            for (int guard = 0; extra > 0 && guard < 1000; guard++)
+            {
+                int total = Enumerable.Range(0, P).Sum(p => quota[p] < cap[p] ? cands[p].Count : 0);
+                if (total == 0) break;
+                int pick = rng.Next(total);
+                for (int p = 0; p < P; p++)
+                {
+                    if (quota[p] >= cap[p]) continue;
+                    if (pick < cands[p].Count) { quota[p]++; extra--; break; }
+                    pick -= cands[p].Count;
+                }
+            }
+
+            // --- Chọn chỗ đặt ---
+            var chosen = new List<Cand>();
+            bool Fits(Cand c)
+            {
+                foreach (var o in chosen)
+                {
+                    Vector3 d = o.surface - c.surface;
+                    if (o.n == c.n)
+                    {
+                        if (Mathf.Abs(Vector3.Dot(d, (Vector3)c.n)) < 0.08f && d.magnitude < SameFaceSpacing - 0.01f) return false;
+                    }
+                    else if (d.magnitude < CornerSpacing - 0.01f) return false;
+                }
+                return true;
+            }
+            // Chỗ hợp lệ của mảnh p: mọi mảnh chặn đều bóc trước p.
+            List<Cand> Pool(int p) => cands[p].Where(c => c.blockers.All(q => stage[q] < stage[p])).ToList();
+
+            var perPiece = new List<Cand>[P];
+            // Mảnh ít chỗ đặt làm trước để không bị mảnh khác giành mất chỗ.
+            foreach (int p in Enumerable.Range(0, P).OrderBy(p => Pool(p).Count).ThenBy(_ => rng.Next()))
+            {
+                perPiece[p] = new List<Cand>();
+                // Ưu tiên chỗ bị che (có chiều sâu), rồi ngẫu nhiên.
+                var ranked = Pool(p).OrderByDescending(c => c.blockers.Count > 0 ? 1 : 0).ThenBy(_ => rng.Next()).ToList();
+                // Không lấy toàn chỗ bị che: mảnh còn cần ốc tháo được sớm cho nhịp chơi đều. Xen kẽ che / không che.
+                var covered = ranked.Where(c => c.blockers.Count > 0).ToList();
+                var open = ranked.Where(c => c.blockers.Count == 0).ToList();
+                var mixed = new List<Cand>();
+                for (int i = 0; i < Mathf.Max(covered.Count, open.Count); i++)
+                {
+                    if (i < covered.Count) mixed.Add(covered[i]);
+                    if (i < open.Count) mixed.Add(open[i]);
+                }
+                foreach (var c in mixed)
+                {
+                    if (perPiece[p].Count >= quota[p]) break;
+                    if (!Fits(c)) continue;
+                    chosen.Add(c);
+                    perPiece[p].Add(c);
+                }
+                if (perPiece[p].Count < 2) { error = $"{pieces[p].name} chỉ đặt được {perPiece[p].Count} ốc"; return null; }
+            }
+
+            // --- Tổng số ốc chia hết cho 3: thêm ốc vào mảnh còn chỗ, không được thì bớt ở mảnh có > 2 ốc ---
+            for (int guard = 0; chosen.Count % PuzzleObject.BoxCapacity != 0 && guard < 50; guard++)
+            {
+                bool added = false;
+                foreach (int p in Enumerable.Range(0, P).OrderBy(_ => rng.Next()))
+                {
+                    var c = Pool(p).FirstOrDefault(x => !chosen.Contains(x) && Fits(x));
+                    if (c == null) continue;
+                    chosen.Add(c); perPiece[p].Add(c); added = true; break;
+                }
+                if (added) continue;
+                int r = Enumerable.Range(0, P).FirstOrDefault(p => perPiece[p].Count > 2);
+                if (perPiece[r].Count <= 2) break;
+                var drop = perPiece[r][perPiece[r].Count - 1];
+                perPiece[r].Remove(drop); chosen.Remove(drop);
+            }
+            if (chosen.Count % PuzzleObject.BoxCapacity != 0) { error = $"không cân được tổng số ốc ({chosen.Count})"; return null; }
+
+            // --- Ghi ốc vào mảnh (toạ độ local của mảnh = toạ độ mô hình, vì mảnh chỉ dời vị trí, không xoay) ---
+            for (int p = 0; p < P; p++)
+                foreach (var c in perPiece[p])
+                {
+                    Vector3 n = c.n;
+                    pieces[p].screws.Add(new ScrewData { localPosition = c.surface - n * Screw.SurfaceDepth, localDirection = n, color = ScrewColor.Red });
+                }
+            return pieces;
+        }
+    }
+}

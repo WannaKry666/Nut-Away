@@ -14,13 +14,16 @@ namespace NutAway
     ///
     /// Cấu trúc prefab:
     ///   ScrewBox (script này)
-    ///     └ Body   (Cube, được tô màu)
-    ///     └ Slot0, Slot1, Slot2 (điểm đặt ốc, mỗi điểm có một lỗ tròn làm hình)
+    ///     └ Body   (hộp bo góc, tô đúng màu ốc)
+    ///     └ Base   (đế bo góc bên dưới, cùng màu nhưng tối hơn)
+    ///     └ Slot0, Slot1, Slot2 (điểm đặt ốc, xếp tam giác 1 trên 2 dưới, mỗi điểm có một lỗ tròn có gờ)
     /// </summary>
     public class ScrewBox : MonoBehaviour
     {
         [SerializeField] private ScrewColor color = ScrewColor.Red;
         [SerializeField] private Renderer bodyRenderer;
+        [Tooltip("Đế hộp, tô cùng màu nhưng tối hơn (có thể để trống).")]
+        [SerializeField] private Renderer baseRenderer;
         [SerializeField] private Transform[] slots = new Transform[3];
 
         private int _reserved;
@@ -72,12 +75,18 @@ namespace NutAway
 
         private void ApplyColor()
         {
-            if (bodyRenderer == null) return;
+            // Thân hộp đúng màu ốc (kiểu đồ chơi: màu đậm, tươi). Ốc vẫn nổi vì nằm trong lỗ có gờ trắng.
+            Tint(bodyRenderer, color.ToColor());
+            Tint(baseRenderer, UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.black, 0.3f));
+        }
+
+        private static void Tint(Renderer r, UnityEngine.Color c)
+        {
+            if (r == null) return;
             var block = new MaterialPropertyBlock();
-            bodyRenderer.GetPropertyBlock(block);
-            // Hộp có màu nhạt hơn ốc một chút để ốc nằm trong hộp vẫn nổi bật.
-            block.SetColor("_BaseColor", UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.white, 0.35f));
-            bodyRenderer.SetPropertyBlock(block);
+            r.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", c);
+            r.SetPropertyBlock(block);
         }
     }
 }

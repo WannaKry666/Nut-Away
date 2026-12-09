@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Skin_Screw_Steel
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopItem
   id: skin.screw.steel
-  displayName: "\u1ED0c th\xE9p"
+  displayName: "\u1ED0c nh\u1EF1a"
   description: "M\u1EB7c \u0111\u1ECBnh."
   price: 0
   type: 1

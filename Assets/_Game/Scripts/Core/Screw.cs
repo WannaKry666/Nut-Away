@@ -12,8 +12,8 @@ namespace NutAway
     ///
     /// Cấu trúc prefab:
     ///   Screw (script này + SphereCollider dạng trigger)
-    ///     └ Head  (Cylinder dẹt, nằm phía -Z local, được tô màu)
-    ///     └ Slot  (rãnh trên đầu ốc, để nhìn thấy ốc đang xoay)
+    ///     └ Head  (mesh ToyMeshes.ScrewHead: đĩa tròn hơi vòm, nằm phía -Z local, được tô màu)
+    ///     └ Slot  (dấu "+" trên đầu ốc, cùng màu nhưng tối hơn, để nhìn thấy ốc đang xoay)
     ///     └ Shaft (Cylinder nhỏ, cắm vào trong mảnh)
     ///
     /// Quy ước hướng: đầu ốc quay về -forward, nên hướng rút ốc ra là <see cref="Outward"/> = -forward.
@@ -31,6 +31,9 @@ namespace NutAway
 
         [Tooltip("Phần đầu ốc, được tô màu.")]
         [SerializeField] private Renderer headRenderer;
+
+        [Tooltip("Dấu \"+\" trên đầu ốc, tô cùng màu nhưng tối hơn.")]
+        [SerializeField] private Renderer slotRenderer;
 
         [Tooltip("Bán kính dùng để kiểm tra bị che. Nhỏ hơn đầu ốc một chút để chạm mép không tính.")]
         [SerializeField] private float blockRadius = 0.18f;
@@ -99,6 +102,66 @@ namespace NutAway
 
         /// <summary>Bán kính mặc định của khối cầu kiểm tra che (khớp với prefab Screw).</summary>
         public const float DefaultBlockRadius = 0.18f;
+
+        /// <summary>Thân ốc ngắn nhất, tính từ mặt mảnh vào trong: mọi mảnh thân ốc xuyên qua đều bị ốc này ghim.</summary>
+        public const float ShaftLength = 0.45f;
+
+        /// <summary>Phần thân ốc thò ra khỏi mặt sau của mảnh chứa nó (đủ cắm vào mảnh nằm sát bên dưới).</summary>
+        public const float ShaftBeyond = 0.25f;
+
+        /// <summary>Khối dày hơn mức này là "khối đặc" (cabin, thân xe...): ốc chỉ cắm nông <see cref="ShaftLength"/>, không xuyên hết.</summary>
+        public const float MaxPierceThickness = 0.7f;
+
+        /// <summary>
+        /// Độ dài thân ốc trên mảnh <paramref name="own"/>:
+        ///  - mảnh dày ≤ <see cref="MaxPierceThickness"/>: xuyên hết bề dày rồi thò ra <see cref="ShaftBeyond"/>,
+        ///    nên ốc trên khối dày vẫn ghim được mảnh bên dưới (tấm 0.2 → 0.45, đúng như độ dài cũ);
+        ///  - mảnh dày hơn (khối đặc): <see cref="ShaftLength"/>, như trước.
+        /// </summary>
+        public static float ShaftLengthFor(Piece own, Vector3 outward)
+        {
+            if (own == null) return ShaftLength;
+            float t = own.ThicknessAlong(outward);
+            return t > MaxPierceThickness ? ShaftLength : Mathf.Max(ShaftLength, t + ShaftBeyond);
+        }
+
+        private readonly List<Piece> _pins = new List<Piece>();
+
+        /// <summary>Các mảnh KHÁC mà thân ốc xuyên qua (ngoài mảnh chứa ốc). Ốc ghim cả các mảnh này.</summary>
+        public IReadOnlyList<Piece> Pins => _pins;
+
+        /// <summary>LevelLoader gọi sau khi dựng xong level để ốc nhớ các mảnh nó ghim.</summary>
+        public void SetPins(List<Piece> pins)
+        {
+            _pins.Clear();
+            _pins.AddRange(pins);
+        }
+
+        /// <summary>
+        /// Tìm các mảnh khác mà thân ốc xuyên qua: một khối trụ mảnh từ mặt mảnh đi sâu vào trong <see cref="ShaftLengthFor"/>.
+        /// Dùng OverlapCapsule (không dùng Raycast) để bắt được cả mảnh mà thân ốc bắt đầu nằm sẵn bên trong.
+        /// </summary>
+        public void FindPinned(List<Piece> result)
+        {
+            if (_holder == null) _holder = GetComponentInParent<Piece>();
+            FindPinnedAt(transform.position + Outward * SurfaceDepth, Outward, _holder, result);
+        }
+
+        /// <summary>Bản static để Level Editor xem trước được cả chỗ chưa có ốc.</summary>
+        public static void FindPinnedAt(Vector3 surface, Vector3 outward, Piece own, List<Piece> result)
+        {
+            result.Clear();
+            // Đầu khối trụ (tính cả bán kính 0.03 của nắp tròn) phải nằm hẳn dưới mặt mảnh,
+            // không thì nó chạm mảnh đặt sát BÊN TRÊN ốc (mảnh che ốc) và tính nhầm là bị ghim → vòng kẹt.
+            const float radius = 0.03f;
+            Vector3 a = surface - outward * (0.03f + radius);
+            Vector3 b = surface - outward * ShaftLengthFor(own, outward);
+            foreach (var col in Physics.OverlapCapsule(a, b, radius, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var p = col.GetComponentInParent<Piece>();
+                if (p != null && p != own && !result.Contains(p)) result.Add(p);
+            }
+        }
 
         /// <summary>
         /// Kiểm tra đường rút bắt đầu từ điểm <paramref name="surface"/> trên mặt mảnh <paramref name="own"/>,
@@ -191,6 +254,9 @@ namespace NutAway
             //    worldPositionStays = true để ốc giữ nguyên vị trí trên màn hình.
             transform.SetParent(null, true);
             if (_holder != null) _holder.RemoveScrew(this);
+            // Ốc xuyên qua nhiều mảnh: rút ra thì các mảnh đó cũng mất một ốc giữ (có thể lủng lẳng hoặc rơi cùng lúc).
+            foreach (var p in _pins) if (p != null) p.RemoveScrew(this);
+            _pins.Clear();
 
             // 2) Vặn ra: vừa xoay quanh trục ốc vừa rút ra theo hướng Outward.
             Vector3 dir = Outward;
@@ -258,6 +324,12 @@ namespace NutAway
             headRenderer.GetPropertyBlock(block);
             block.SetColor("_BaseColor", color.ToColor());
             headRenderer.SetPropertyBlock(block);
+
+            if (slotRenderer == null) return;
+            var slotBlock = new MaterialPropertyBlock();
+            slotRenderer.GetPropertyBlock(slotBlock);
+            slotBlock.SetColor("_BaseColor", UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.black, 0.3f));
+            slotRenderer.SetPropertyBlock(slotBlock);
         }
 
         // Khi chọn ốc trong Scene view: vẽ khối cầu kiểm tra và đường rút ốc.

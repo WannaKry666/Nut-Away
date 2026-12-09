@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace NutAway
@@ -18,7 +19,24 @@ namespace NutAway
             Clear(puzzle.transform);
             foreach (var pd in level.pieces)
                 CreatePiece(pd, piecePrefab, screwPrefab, puzzle.transform);
+            LinkPins(puzzle.transform);
             puzzle.SetBoxOrder(level.boxOrder);
+        }
+
+        /// <summary>
+        /// Ốc xuyên nhiều mảnh: với mỗi ốc, tìm các mảnh khác mà thân ốc đi qua rồi đăng ký ốc đó là ốc giữ của các mảnh ấy.
+        /// Mảnh rơi khi không còn ốc nào ghim nó (kể cả ốc nằm trên mảnh khác).
+        /// </summary>
+        public static void LinkPins(Transform root)
+        {
+            Physics.SyncTransforms();   // collider vừa tạo phải có mặt cho truy vấn vật lý
+            var pins = new List<Piece>();
+            foreach (var screw in root.GetComponentsInChildren<Screw>())
+            {
+                screw.FindPinned(pins);
+                screw.SetPins(pins);
+                foreach (var p in pins) p.AddPin(screw);
+            }
         }
 
         public static void Clear(Transform root)
@@ -47,7 +65,7 @@ namespace NutAway
             piece.name = pd.name;
             piece.transform.localPosition = pd.position;
             piece.transform.localRotation = Quaternion.Euler(pd.rotation);
-            piece.Setup(pd.shape, pd.size, pd.color, pd.isCore);
+            piece.Setup(pd.shape, pd.size, pd.color, pd.isCore, pd.shape == PieceShape.Voxel ? pd.cells : null);
 
             foreach (var sd in pd.screws)
             {
@@ -83,6 +101,12 @@ namespace NutAway
                 color = piece.Color,
                 isCore = piece.IsCore,
             };
+            if (piece.Shape == PieceShape.Voxel)
+            {
+                // Sắp xếp (z, y, x) để file level ổn định, lưu lại không bị đổi vô ích.
+                pd.cells = new List<Vector3Int>(piece.Cells);
+                pd.cells.Sort((a, b) => a.z != b.z ? a.z.CompareTo(b.z) : a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+            }
             foreach (var s in piece.GetComponentsInChildren<Screw>())
                 pd.screws.Add(new ScrewData
                 {

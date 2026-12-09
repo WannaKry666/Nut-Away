@@ -23,8 +23,63 @@ namespace NutAway
             if (cam == null) cam = Camera.main;
         }
 
-        private void OnEnable() => rotator.Tapped += HandleTap;
-        private void OnDisable() => rotator.Tapped -= HandleTap;
+        // Mảnh đang được giữ tay để nhìn xuyên (null = không có).
+        private Piece _ghost;
+
+        private void OnEnable()
+        {
+            rotator.Tapped += HandleTap;
+            rotator.Pressed += HandlePress;
+            rotator.Released += HandleRelease;
+        }
+
+        private void OnDisable()
+        {
+            rotator.Tapped -= HandleTap;
+            rotator.Pressed -= HandlePress;
+            rotator.Released -= HandleRelease;
+            HandleRelease();
+        }
+
+        /// <summary>
+        /// Nhấn giữ lên một mảnh (không trúng ốc) → mảnh đó mờ đi để thấy các ốc bị che phía sau.
+        /// Chỉ để nhìn: ốc phía sau vẫn không chạm được (PickScrew không đổi).
+        /// </summary>
+        private void HandlePress(Vector2 screenPos)
+        {
+            HandleRelease();
+            if (GameManager.Paused) return;
+            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
+
+            var ray = cam.ScreenPointToRay(screenPos);
+            if (PickScrew(ray) != null) return;   // nhấn trúng ốc thì là tháo ốc, không làm mờ
+
+            _ghost = PickPiece(ray);
+            if (_ghost != null) _ghost.SetSeeThrough(true);
+        }
+
+        private void HandleRelease()
+        {
+            if (_ghost != null) _ghost.SetSeeThrough(false);
+            _ghost = null;
+        }
+
+        /// <summary>Mảnh gần camera nhất mà tia chạm (bỏ qua collider trigger của ốc và mảnh đã rơi).</summary>
+        private Piece PickPiece(Ray ray)
+        {
+            int count = Physics.RaycastNonAlloc(ray, _hits, 200f, ~0, QueryTriggerInteraction.Ignore);
+            Piece best = null;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                if (_hits[i].distance >= bestDist) continue;
+                var piece = _hits[i].collider.GetComponentInParent<Piece>();
+                if (piece == null || piece.HasFallen) continue;
+                best = piece;
+                bestDist = _hits[i].distance;
+            }
+            return best;
+        }
 
         private void HandleTap(Vector2 screenPos)
         {

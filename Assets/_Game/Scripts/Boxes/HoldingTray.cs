@@ -11,7 +11,7 @@ namespace NutAway
     /// </summary>
     public class HoldingTray : MonoBehaviour
     {
-        [Tooltip("Các ô của khay, xếp từ trái sang phải. Các ô sau baseCapacity là ô phụ (booster), ban đầu bị ẩn.")]
+        [Tooltip("Các ô của khay, xếp từ trái sang phải. Các ô sau baseCapacity là ô phụ (booster), ban đầu bị khoá (hiện dấu +).")]
         [SerializeField] private Transform[] slots = new Transform[6];
 
         [Tooltip("Số ô dùng được lúc bắt đầu level.")]
@@ -40,14 +40,23 @@ namespace NutAway
             _occupants = new Screw[slots.Length];
             _capacity = Mathf.Min(baseCapacity, slots.Length);
             for (int i = 0; i < slots.Length; i++)
-                slots[i].gameObject.SetActive(i < _capacity);
+                SetLocked(i, i >= _capacity);
+        }
+
+        // Ô khoá vẫn hiện (mờ, có dấu "+") để người chơi biết có thể mở thêm bằng booster.
+        // Ô cũ chưa có TraySlotView thì quay về cách cũ: ẩn hẳn.
+        private void SetLocked(int i, bool locked)
+        {
+            var view = slots[i].GetComponent<TraySlotView>();
+            if (view != null) view.SetLocked(locked);
+            else slots[i].gameObject.SetActive(!locked);
         }
 
         /// <summary>Booster "Thêm ô khay": mở thêm một ô phụ.</summary>
         public bool AddSlot()
         {
             if (!CanAddSlot) return false;
-            slots[_capacity].gameObject.SetActive(true);
+            SetLocked(_capacity, false);
             _capacity++;
             return true;
         }

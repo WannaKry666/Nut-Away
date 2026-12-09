@@ -13,88 +13,212 @@ MonoBehaviour:
   m_Name: Level_01
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.LevelData
   pieces:
-  - name: Core
-    shape: 0
-    position: {x: 0, y: 0, z: 0}
+  - name: Hop
+    shape: 7
+    position: {x: -0, y: -1.5, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
-    size: {x: 1.6, y: 1.6, z: 1.6}
-    color: {r: 0.86, g: 0.32, b: 0.38, a: 1}
-    isCore: 1
-    screws: []
-  - name: Lid
-    shape: 0
-    position: {x: 0, y: 0.925, z: 0}
-    rotation: {x: 0, y: 0, z: 0}
-    size: {x: 1.9, y: 0.25, z: 1.9}
-    color: {r: 0.93, g: 0.42, b: 0.47, a: 1}
+    size: {x: 2.5, y: 2, z: 2.5}
+    color: {r: 0.9098039, g: 0.27058825, b: 0.23529412, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: -0.65, y: 0.024999999, z: -0.65}
-      localDirection: {x: 0, y: 1, z: 0}
-      color: 2
-    - localPosition: {x: 0.65, y: 0.024999999, z: -0.65}
-      localDirection: {x: 0, y: 1, z: 0}
-      color: 1
-    - localPosition: {x: -0.65, y: 0.024999999, z: 0.65}
-      localDirection: {x: 0, y: 1, z: 0}
-      color: 2
-    - localPosition: {x: 0.65, y: 0.024999999, z: 0.65}
-      localDirection: {x: 0, y: 1, z: 0}
+    - localPosition: {x: -1.15, y: 0.5, z: 1}
+      localDirection: {x: -1, y: 0, z: 0}
+      color: 6
+    - localPosition: {x: -1, y: 1, z: -1.15}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 6
+    - localPosition: {x: 1.15, y: 1, z: 1}
+      localDirection: {x: 1, y: 0, z: 0}
       color: 3
-  - name: RibbonFront
-    shape: 0
-    position: {x: 0, y: 0, z: -0.86}
+    - localPosition: {x: 1.15, y: 0.5, z: 0.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 6
+    cells:
+    - {x: -2, y: 0, z: -2}
+    - {x: -1, y: 0, z: -2}
+    - {x: 0, y: 0, z: -2}
+    - {x: 1, y: 0, z: -2}
+    - {x: 2, y: 0, z: -2}
+    - {x: -2, y: 1, z: -2}
+    - {x: -1, y: 1, z: -2}
+    - {x: 0, y: 1, z: -2}
+    - {x: 1, y: 1, z: -2}
+    - {x: 2, y: 1, z: -2}
+    - {x: -2, y: 2, z: -2}
+    - {x: -1, y: 2, z: -2}
+    - {x: 0, y: 2, z: -2}
+    - {x: 1, y: 2, z: -2}
+    - {x: 2, y: 2, z: -2}
+    - {x: -2, y: 3, z: -2}
+    - {x: -1, y: 3, z: -2}
+    - {x: 0, y: 3, z: -2}
+    - {x: 1, y: 3, z: -2}
+    - {x: 2, y: 3, z: -2}
+    - {x: -2, y: 0, z: -1}
+    - {x: -1, y: 0, z: -1}
+    - {x: 0, y: 0, z: -1}
+    - {x: 1, y: 0, z: -1}
+    - {x: 2, y: 0, z: -1}
+    - {x: -2, y: 1, z: -1}
+    - {x: -1, y: 1, z: -1}
+    - {x: 0, y: 1, z: -1}
+    - {x: 1, y: 1, z: -1}
+    - {x: 2, y: 1, z: -1}
+    - {x: -2, y: 2, z: -1}
+    - {x: -1, y: 2, z: -1}
+    - {x: 0, y: 2, z: -1}
+    - {x: 1, y: 2, z: -1}
+    - {x: 2, y: 2, z: -1}
+    - {x: -2, y: 3, z: -1}
+    - {x: -1, y: 3, z: -1}
+    - {x: 0, y: 3, z: -1}
+    - {x: 1, y: 3, z: -1}
+    - {x: 2, y: 3, z: -1}
+    - {x: -2, y: 0, z: 0}
+    - {x: -1, y: 0, z: 0}
+    - {x: 0, y: 0, z: 0}
+    - {x: 1, y: 0, z: 0}
+    - {x: 2, y: 0, z: 0}
+    - {x: -2, y: 1, z: 0}
+    - {x: -1, y: 1, z: 0}
+    - {x: 0, y: 1, z: 0}
+    - {x: 1, y: 1, z: 0}
+    - {x: 2, y: 1, z: 0}
+    - {x: -2, y: 2, z: 0}
+    - {x: -1, y: 2, z: 0}
+    - {x: 0, y: 2, z: 0}
+    - {x: 1, y: 2, z: 0}
+    - {x: 2, y: 2, z: 0}
+    - {x: -2, y: 3, z: 0}
+    - {x: -1, y: 3, z: 0}
+    - {x: 0, y: 3, z: 0}
+    - {x: 1, y: 3, z: 0}
+    - {x: 2, y: 3, z: 0}
+    - {x: -2, y: 0, z: 1}
+    - {x: -1, y: 0, z: 1}
+    - {x: 0, y: 0, z: 1}
+    - {x: 1, y: 0, z: 1}
+    - {x: 2, y: 0, z: 1}
+    - {x: -2, y: 1, z: 1}
+    - {x: -1, y: 1, z: 1}
+    - {x: 0, y: 1, z: 1}
+    - {x: 1, y: 1, z: 1}
+    - {x: 2, y: 1, z: 1}
+    - {x: -2, y: 2, z: 1}
+    - {x: -1, y: 2, z: 1}
+    - {x: 0, y: 2, z: 1}
+    - {x: 1, y: 2, z: 1}
+    - {x: 2, y: 2, z: 1}
+    - {x: -2, y: 3, z: 1}
+    - {x: -1, y: 3, z: 1}
+    - {x: 0, y: 3, z: 1}
+    - {x: 1, y: 3, z: 1}
+    - {x: 2, y: 3, z: 1}
+    - {x: -2, y: 0, z: 2}
+    - {x: -1, y: 0, z: 2}
+    - {x: 0, y: 0, z: 2}
+    - {x: 1, y: 0, z: 2}
+    - {x: 2, y: 0, z: 2}
+    - {x: -2, y: 1, z: 2}
+    - {x: -1, y: 1, z: 2}
+    - {x: 0, y: 1, z: 2}
+    - {x: 1, y: 1, z: 2}
+    - {x: 2, y: 1, z: 2}
+    - {x: -2, y: 2, z: 2}
+    - {x: -1, y: 2, z: 2}
+    - {x: 0, y: 2, z: 2}
+    - {x: 1, y: 2, z: 2}
+    - {x: 2, y: 2, z: 2}
+    - {x: -2, y: 3, z: 2}
+    - {x: -1, y: 3, z: 2}
+    - {x: 0, y: 3, z: 2}
+    - {x: 1, y: 3, z: 2}
+    - {x: 2, y: 3, z: 2}
+  - name: RuyBang
+    shape: 7
+    position: {x: -0, y: -1.5, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
-    size: {x: 0.45, y: 1.6, z: 0.12}
-    color: {r: 0.98, g: 0.83, b: 0.3, a: 1}
+    size: {x: 0.5, y: 2, z: 0.5}
+    color: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: 0, y: 0.45, z: 0.040000003}
+    - localPosition: {x: 0.15, y: 1.5, z: -1.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 3
+    - localPosition: {x: 0, y: 0.5, z: -1.65}
       localDirection: {x: 0, y: 0, z: -1}
-      color: 0
-    - localPosition: {x: 0, y: -0.45, z: 0.040000003}
-      localDirection: {x: 0, y: 0, z: -1}
-      color: 0
-  - name: RibbonBack
-    shape: 0
-    position: {x: 0, y: 0, z: 0.86}
+      color: 1
+    - localPosition: {x: 0.15, y: 0, z: -1.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 6
+    cells:
+    - {x: 0, y: 0, z: -3}
+    - {x: 0, y: 1, z: -3}
+    - {x: 0, y: 2, z: -3}
+    - {x: 0, y: 3, z: -3}
+  - name: Nap
+    shape: 7
+    position: {x: -0, y: -1.5, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
-    size: {x: 0.45, y: 1.6, z: 0.12}
-    color: {r: 0.98, g: 0.83, b: 0.3, a: 1}
+    size: {x: 2.5, y: 0.5, z: 2.5}
+    color: {r: 1, g: 0.56078434, b: 0.72156864, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: 0, y: 0.45, z: -0.040000003}
+    - localPosition: {x: -1, y: 2, z: 1.15}
       localDirection: {x: 0, y: 0, z: 1}
-      color: 2
-    - localPosition: {x: 0, y: -0.45, z: -0.040000003}
-      localDirection: {x: 0, y: 0, z: 1}
-      color: 0
-  - name: RibbonLeft
-    shape: 0
-    position: {x: -0.86, y: 0, z: 0}
-    rotation: {x: 0, y: 0, z: 0}
-    size: {x: 0.12, y: 1.6, z: 0.45}
-    color: {r: 0.98, g: 0.83, b: 0.3, a: 1}
-    isCore: 0
-    screws:
-    - localPosition: {x: 0.040000003, y: 0.45, z: 0}
+      color: 6
+    - localPosition: {x: -1.15, y: 2, z: -0.5}
       localDirection: {x: -1, y: 0, z: 0}
       color: 3
-    - localPosition: {x: 0.040000003, y: -0.45, z: 0}
-      localDirection: {x: -1, y: 0, z: 0}
-      color: 3
-  - name: RibbonRight
-    shape: 0
-    position: {x: 0.86, y: 0, z: 0}
+    - localPosition: {x: 1.15, y: 2, z: 0}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 1
+    cells:
+    - {x: -2, y: 4, z: -2}
+    - {x: -1, y: 4, z: -2}
+    - {x: 0, y: 4, z: -2}
+    - {x: 1, y: 4, z: -2}
+    - {x: 2, y: 4, z: -2}
+    - {x: -2, y: 4, z: -1}
+    - {x: -1, y: 4, z: -1}
+    - {x: 0, y: 4, z: -1}
+    - {x: 1, y: 4, z: -1}
+    - {x: 2, y: 4, z: -1}
+    - {x: -2, y: 4, z: 0}
+    - {x: -1, y: 4, z: 0}
+    - {x: 0, y: 4, z: 0}
+    - {x: 1, y: 4, z: 0}
+    - {x: 2, y: 4, z: 0}
+    - {x: -2, y: 4, z: 1}
+    - {x: -1, y: 4, z: 1}
+    - {x: 0, y: 4, z: 1}
+    - {x: 1, y: 4, z: 1}
+    - {x: 2, y: 4, z: 1}
+    - {x: -2, y: 4, z: 2}
+    - {x: -1, y: 4, z: 2}
+    - {x: 0, y: 4, z: 2}
+    - {x: 1, y: 4, z: 2}
+    - {x: 2, y: 4, z: 2}
+  - name: QuaiNo
+    shape: 7
+    position: {x: -0, y: -1.5, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
-    size: {x: 0.12, y: 1.6, z: 0.45}
-    color: {r: 0.98, g: 0.83, b: 0.3, a: 1}
+    size: {x: 2.5, y: 1, z: 0.5}
+    color: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: -0.040000003, y: 0.45, z: 0}
-      localDirection: {x: 1, y: 0, z: 0}
+    - localPosition: {x: -0.5, y: 2.85, z: 0}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 6
+    - localPosition: {x: 0, y: 3, z: 0.15}
+      localDirection: {x: 0, y: 0, z: 1}
       color: 1
-    - localPosition: {x: -0.040000003, y: -0.45, z: 0}
-      localDirection: {x: 1, y: 0, z: 0}
-      color: 1
-  boxOrder: 02000000010000000000000003000000
+    cells:
+    - {x: -2, y: 5, z: 0}
+    - {x: 2, y: 5, z: 0}
+    - {x: -2, y: 6, z: 0}
+    - {x: -1, y: 6, z: 0}
+    - {x: 0, y: 6, z: 0}
+    - {x: 1, y: 6, z: 0}
+    - {x: 2, y: 6, z: 0}
+  boxOrder: 03000000060000000100000006000000

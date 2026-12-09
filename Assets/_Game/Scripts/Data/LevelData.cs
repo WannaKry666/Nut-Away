@@ -31,6 +31,13 @@ namespace NutAway
         public Color color = Color.white;
         public bool isCore;
         public List<ScrewData> screws = new List<ScrewData>();
+
+        [Tooltip("Chỉ dùng cho hình Voxel: các ô (local của mảnh), ô (x, y, z) có tâm tại (x, y, z) × CellSize. " +
+                 "Level cũ không có trường này vẫn đọc được (danh sách rỗng).")]
+        public List<Vector3Int> cells = new List<Vector3Int>();
+
+        /// <summary>Cạnh một ô voxel (bằng <see cref="Piece.CellSize"/>).</summary>
+        public const float CellSize = Piece.CellSize;
     }
 
     /// <summary>
