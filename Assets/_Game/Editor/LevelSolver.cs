@@ -96,7 +96,8 @@ namespace NutAway.EditorTools
             public Key(ulong a, ulong b, in Boxes x)
             {
                 _a = a; _b = b;
-                _s = x.q | ((long)x.c0 << 8) | ((long)x.n0 << 12) | ((x.o0 ? 1L : 0L) << 15)
+                // Ép q về uint trước khi ghép bit: tránh cảnh báo CS0675 (int âm bị "kéo dãn dấu" khi đổi sang long).
+                _s = (uint)x.q | ((long)x.c0 << 8) | ((long)x.n0 << 12) | ((x.o0 ? 1L : 0L) << 15)
                          | ((long)x.c1 << 16) | ((long)x.n1 << 20) | ((x.o1 ? 1L : 0L) << 23);
             }
             public bool Equals(Key o) => _a == o._a && _b == o._b && _s == o._s;
