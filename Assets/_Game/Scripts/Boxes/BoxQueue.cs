@@ -82,6 +82,13 @@ namespace NutAway
         /// <summary>Màu này còn hộp chưa xuất hiện trong hàng đợi không?</summary>
         public bool HasQueued(ScrewColor c) => queue.IndexOf(c, _nextIndex) >= 0;
 
+        /// <summary>Hộp màu này còn bao nhiêu hộp nữa mới tới lượt (0 = hộp kế tiếp); -1 nếu không còn hộp màu này.</summary>
+        public int QueueDistance(ScrewColor c)
+        {
+            int j = queue.IndexOf(c, _nextIndex);
+            return j < 0 ? -1 : j - _nextIndex;
+        }
+
         /// <summary>Chỗ hộp phụ đang trống và hàng đợi vẫn còn hộp.</summary>
         public bool CanAddExtraBox => extraAnchor != null && _active[ExtraIndex] == null && _nextIndex < queue.Count;
 

@@ -13,7 +13,15 @@ namespace NutAway
         public List<ShopItem> items = new List<ShopItem>();
 
         [Tooltip("Giá mua 1 booster ngay trong màn chơi khi đã hết (theo thứ tự BoosterType).")]
-        public int[] boosterUnitPrice = { 60, 80, 100 };
+        public int[] boosterUnitPrice = { 60, 80, 100, 40 };
+
+        /// <summary>Giá mua lẻ 1 booster. Asset cũ thiếu giá cho booster mới thì lấy giá mặc định.</summary>
+        public int UnitPrice(BoosterType t)
+        {
+            int i = (int)t;
+            if (boosterUnitPrice != null && i < boosterUnitPrice.Length) return boosterUnitPrice[i];
+            return t == BoosterType.Hint ? 40 : 80;
+        }
 
         [Tooltip("Xu thưởng khi thắng level.")]
         public int winReward = 20;

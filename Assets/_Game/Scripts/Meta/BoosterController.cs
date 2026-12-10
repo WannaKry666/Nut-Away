@@ -10,6 +10,7 @@ namespace NutAway
     ///   ExtraSlot : thêm 1 ô khay, mỗi level dùng 1 lần. Cũng dùng để "hồi sinh" khi thua.
     ///   Hammer    : bật/tắt Búa. Booster chỉ bị trừ khi Búa thật sự tháo một ốc bị che.
     ///   ExtraBox  : mở một hộp phụ cho màu đang cần nhất.
+    ///   Hint      : xoay vật thể tới ốc nên tháo tiếp (theo lời giải của Solver), ốc nhấp nháy và có bàn tay chỉ.
     /// </summary>
     public class BoosterController : MonoBehaviour
     {
@@ -23,7 +24,7 @@ namespace NutAway
 
         public bool HammerArmed => router.HammerArmed;
 
-        public int UnitPrice(BoosterType t) => catalog.boosterUnitPrice[(int)t];
+        public int UnitPrice(BoosterType t) => catalog.UnitPrice(t);
 
         private void OnEnable()
         {
@@ -47,6 +48,7 @@ namespace NutAway
                 case BoosterType.ExtraSlot: return tray.CanAddSlot;
                 case BoosterType.Hammer:    return true;
                 case BoosterType.ExtraBox:  return boxes.CanAddExtraBox && PickExtraBoxColor().HasValue;
+                case BoosterType.Hint:      return true;   // có ốc để gợi ý không thì TryUse mới tìm (tìm tốn vài phép dò vật lý)
                 default: return false;
             }
         }
@@ -65,6 +67,22 @@ namespace NutAway
             }
 
             if (!CanUse(t)) return "Không dùng được lúc này";
+
+            // Gợi ý: tìm ốc trước, không có nước nào thì báo luôn (không trừ booster, không mua).
+            Screw hintScrew = null;
+            if (t == BoosterType.Hint)
+            {
+                var pointer = WorldPointer.For();
+                // Vẫn đang chỉ một ốc chưa tháo → chỉ xoay lại cho thấy, không tính thêm lượt.
+                if (_hinted != null && !_hinted.IsRemoved && pointer != null && pointer.IsPointing(_hinted))
+                {
+                    ShowHint(_hinted);
+                    return null;
+                }
+                var level = GameManager.Instance != null ? GameManager.Instance.CurrentLevel : null;
+                hintScrew = HintPicker.Pick(level, boxes, tray);
+                if (hintScrew == null) return "Không có gợi ý lúc này";
+            }
 
             // Hết booster thì mua 1 cái.
             if (Economy.GetBoosters(t) <= 0)
@@ -89,9 +107,28 @@ namespace NutAway
                     if (!boxes.TryAddExtraBox(color)) return "Không dùng được lúc này";
                     Economy.TryConsumeBooster(t);
                     break;
+
+                case BoosterType.Hint:
+                    Economy.TryConsumeBooster(t);
+                    ShowHint(hintScrew);
+                    break;
             }
             RaiseChanged();
             return null;
+        }
+
+        /// <summary>Thời gian (giây) bàn tay chỉ và ốc nhấp nháy sau mỗi lần Gợi ý.</summary>
+        private const float HintDuration = 6f;
+        private Screw _hinted;
+
+        /// <summary>Xoay vật thể cho ốc quay về phía camera, ốc nhấp nháy, bàn tay chỉ vào.</summary>
+        private void ShowHint(Screw screw)
+        {
+            if (_hinted != null && _hinted != screw) _hinted.StopHighlight();
+            _hinted = screw;
+            if (ObjectRotator.Current != null) ObjectRotator.Current.FaceDirection(screw.Outward, 0.5f);
+            screw.Highlight(HintDuration);
+            WorldPointer.For()?.Point(screw, HintDuration);
         }
 
         private void OnHammerUsed()

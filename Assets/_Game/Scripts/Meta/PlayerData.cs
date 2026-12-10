@@ -8,6 +8,7 @@ namespace NutAway
         ExtraSlot = 0,   // thêm 1 ô khay
         Hammer = 1,      // tháo ốc đang bị che
         ExtraBox = 2,    // thêm 1 hộp phụ
+        Hint = 3,        // gợi ý ốc nên tháo (thêm vào cuối: thứ tự số phải giữ nguyên vì file lưu dùng chỉ số)
     }
 
     /// <summary>
@@ -21,7 +22,7 @@ namespace NutAway
         public int version = 1;
         public int coins = 100;
         public int levelIndex;            // level cao nhất đã mở khoá (chơi tới đâu)
-        public int[] boosters = { 1, 1, 1 };
+        public int[] boosters = { 1, 1, 1, 1 };
         public List<string> ownedItems = new List<string>();
         public string screwSkinId = "";
         public string plateSkinId = "";   // skin của mảnh (Piece). Giữ tên cũ để file lưu cũ vẫn đọc được.

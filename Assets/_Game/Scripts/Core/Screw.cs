@@ -55,6 +55,15 @@ namespace NutAway
         /// <summary>Hướng rút ốc ra (toạ độ thế giới).</summary>
         public Vector3 Outward => -transform.forward;
 
+        /// <summary>
+        /// Số thứ tự của ốc trong level (LevelLoader gán lần lượt theo pieces[i].screws[j]), khớp với chỉ số trong
+        /// LevelData.solution. -1 = chưa gán (ốc tạo tay trong Editor).
+        /// </summary>
+        public int Index { get; set; } = -1;
+
+        private Coroutine _highlight;
+        private Vector3 _baseScale = Vector3.one;
+
         private void Awake()
         {
             _holder = GetComponentInParent<Piece>();
@@ -223,6 +232,42 @@ namespace NutAway
         }
 
         /// <summary>
+        /// Booster Gợi ý / hướng dẫn: ốc phồng lên xẹp xuống theo nhịp trong <paramref name="duration"/> giây
+        /// (thời gian thực, vẫn chạy khi game tạm dừng). Gọi lại thì đếm lại từ đầu.
+        /// </summary>
+        public void Highlight(float duration)
+        {
+            if (IsRemoved) return;
+            StopHighlight();
+            _baseScale = transform.localScale;
+            _highlight = StartCoroutine(HighlightRoutine(duration));
+        }
+
+        /// <summary>Tắt nhấp nháy và trả lại kích thước cũ.</summary>
+        public void StopHighlight()
+        {
+            if (_highlight == null) return;
+            StopCoroutine(_highlight);
+            _highlight = null;
+            transform.localScale = _baseScale;
+        }
+
+        public bool IsHighlighted => _highlight != null;
+
+        private IEnumerator HighlightRoutine(float duration)
+        {
+            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            {
+                // |sin| cho nhịp "phồng – xẹp" khoảng 2.5 lần/giây, to nhất 1.3 lần.
+                float k = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2.5f));
+                transform.localScale = _baseScale * (1f + 0.3f * k);
+                yield return null;
+            }
+            transform.localScale = _baseScale;
+            _highlight = null;
+        }
+
+        /// <summary>
         /// Tháo ốc khỏi mảnh rồi bay tới <paramref name="target"/>.
         /// Tới nơi thì ốc thành con của target và gọi <paramref name="onArrived"/>.
         /// </summary>
@@ -232,6 +277,7 @@ namespace NutAway
             IsRemoved = true;
             StopAllCoroutines();   // dừng rung nếu đang rung
             _shaking = false;
+            StopHighlight();
             StartCoroutine(UnscrewRoutine(target, onArrived));
         }
 

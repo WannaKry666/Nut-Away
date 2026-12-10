@@ -60,6 +60,12 @@ namespace NutAway
         [Header("Icon (sinh bằng Tools/Nut Away/Tạo icon)")]
         public Sprite coinIcon;
         public Sprite star;
+        [Tooltip("Bóng đèn: booster Gợi ý")]
+        public Sprite hintIcon;
+        [Tooltip("Bàn tay chỉ (Gợi ý, hướng dẫn). Đầu ngón trỏ ở khoảng (0.42, 0.9) của ảnh.")]
+        public Sprite hand;
+        [Tooltip("Ổ khoá: booster chưa mở")]
+        public Sprite lockIcon;
 
         [Header("Font (sinh bằng Tools/Nut Away/Tạo font UI)")]
         [Tooltip("Font tròn kiểu đồ chơi")]

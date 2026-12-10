@@ -50,6 +50,13 @@ namespace NutAway
         public List<PieceData> pieces = new List<PieceData>();
         public List<ScrewColor> boxOrder = new List<ScrewColor>();
 
+        [Tooltip("Lời giải của Solver (dùng cho booster Gợi ý): chỉ số ốc theo thứ tự tháo. " +
+                 "Ốc đánh số lần lượt theo pieces[i].screws[j]. Editor tự ghi; rỗng = chưa có, Gợi ý sẽ đoán theo hộp đang mở.")]
+        public List<int> solution = new List<int>();
+
+        /// <summary>Lời giải còn khớp với level không (đủ số ốc). Sửa hình mà quên chạy lại Solver thì không khớp.</summary>
+        public bool HasSolution => solution != null && solution.Count == ScrewCount;
+
         public int ScrewCount
         {
             get

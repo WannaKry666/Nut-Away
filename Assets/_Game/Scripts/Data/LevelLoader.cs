@@ -17,8 +17,11 @@ namespace NutAway
         public void Build(LevelData level, PuzzleObject puzzle)
         {
             Clear(puzzle.transform);
+            // Đánh số ốc theo thứ tự tạo (pieces[i].screws[j]) để khớp với LevelData.solution (booster Gợi ý).
+            int index = 0;
             foreach (var pd in level.pieces)
-                CreatePiece(pd, piecePrefab, screwPrefab, puzzle.transform);
+                foreach (var s in CreatePiece(pd, piecePrefab, screwPrefab, puzzle.transform).GetComponentsInChildren<Screw>())
+                    s.Index = index++;
             LinkPins(puzzle.transform);
             puzzle.SetBoxOrder(level.boxOrder);
         }

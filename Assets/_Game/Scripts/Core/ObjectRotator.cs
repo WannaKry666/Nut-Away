@@ -76,6 +76,10 @@ namespace NutAway
         private float _distance, _minDistance, _maxDistance;
         private float _lastPinch;
 
+        // Xoay tự động tới một hướng (booster Gợi ý). _faceTime < 0 = không chạy.
+        private Quaternion _faceFrom, _faceTo;
+        private float _faceTime = -1f, _faceDuration;
+
         private void Awake()
         {
             if (cam == null) cam = Camera.main;
@@ -129,6 +133,8 @@ namespace NutAway
             if (!HandlePinch()) HandlePointer();
             HandleScroll();
 
+            UpdateFace();
+
             // Quán tính: khi không giữ tay thì vật thể quay tiếp theo _velocity rồi chậm dần.
             if (!_pressed || !IsDragging)
             {
@@ -158,6 +164,7 @@ namespace NutAway
                 IsDragging = false;
                 _pressPos = _lastPos = pos;
                 _velocity = Vector2.zero;   // chạm vào là "giữ" vật thể lại
+                _faceTime = -1f;            // đang tự xoay (Gợi ý) thì dừng, nhường tay người chơi
                 Pressed?.Invoke(pos);
             }
 
@@ -190,6 +197,37 @@ namespace NutAway
             _pressed = false;
             IsDragging = false;
             if (was) Released?.Invoke();
+        }
+
+        /// <summary>
+        /// Xoay êm vật thể trong <paramref name="duration"/> giây để hướng <paramref name="worldDir"/> (toạ độ thế giới,
+        /// ví dụ hướng rút của một con ốc) quay thẳng về phía camera. Người chơi chạm vào màn hình thì dừng ngay.
+        /// Dùng thời gian thực nên vẫn chạy khi đang có popup.
+        /// </summary>
+        public void FaceDirection(Vector3 worldDir, float duration = 0.5f)
+        {
+            if (worldDir.sqrMagnitude < 1e-6f) return;
+            Vector3 toCam = -cam.transform.forward;
+            // Phép xoay ngắn nhất đưa worldDir về toCam, áp lên góc xoay hiện tại.
+            var delta = Quaternion.FromToRotation(worldDir.normalized, toCam);
+            _faceFrom = _rotation;
+            _faceTo = Quaternion.Normalize(delta * _rotation);
+            _faceDuration = Mathf.Max(duration, 0.01f);
+            _faceTime = 0f;
+            _velocity = Vector2.zero;   // tắt quán tính, kẻo nó kéo vật thể lệch đi
+        }
+
+        /// <summary>Đang tự xoay theo <see cref="FaceDirection"/>.</summary>
+        public bool IsFacing => _faceTime >= 0f;
+
+        private void UpdateFace()
+        {
+            if (_faceTime < 0f) return;
+            _faceTime += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(_faceTime / _faceDuration);
+            float e = 1f - (1f - t) * (1f - t) * (1f - t);   // ease-out: nhanh lúc đầu, chậm dần khi tới nơi
+            _rotation = Quaternion.Normalize(Quaternion.Slerp(_faceFrom, _faceTo, e));
+            if (t >= 1f) _faceTime = -1f;
         }
 
         /// <summary>Rung camera trong <paramref name="duration"/> giây.</summary>

@@ -28,6 +28,9 @@ namespace NutAway.EditorTools
             Save("icon_shop", Shop);
             Save("icon_coin", Coin);
             Save("icon_star", Star);
+            Save("icon_hint", Hint);
+            Save("icon_hand", Hand);
+            Save("icon_lock", Lock);
 
             // Gắn icon vào UITheme để code lúc chạy (màn thắng) lấy được qua UITheme.Current.
             var theme = AssetDatabase.LoadAssetAtPath<UITheme>(ThemePath);
@@ -35,6 +38,9 @@ namespace NutAway.EditorTools
             {
                 theme.coinIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_coin.png");
                 theme.star = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_star.png");
+                theme.hintIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hint.png");
+                theme.hand = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hand.png");
+                theme.lockIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_lock.png");
                 EditorUtility.SetDirty(theme);
                 AssetDatabase.SaveAssets();
             }
@@ -132,6 +138,72 @@ namespace NutAway.EditorTools
             // Vệt sáng: ngôi sao nhỏ hơn lệch lên trên-trái, chỉ tô phần nằm trong sao lớn.
             float inner = Mathf.Max(Star5(p - c0 - new Vector2(-0.03f, 0.04f), 0.2f, 0.5f) - 0.03f, Star5(p - c0, 0.36f, 0.5f) - 0.05f);
             c = Layer(c, p, inner, light, outlineWidth: 0f);
+            return c;
+        }
+
+        /// <summary>Bóng đèn vàng (booster Gợi ý): bầu kính tròn, cổ hẹp, đui xám có ren, vệt sáng.</summary>
+        private static Color Hint(Vector2 p)
+        {
+            var yellow = new Color32(0xFF, 0xD6, 0x4A, 0xFF);
+            var light = new Color32(0xFF, 0xF2, 0xB0, 0xFF);
+            var grey = new Color32(0xB8, 0xC0, 0xD0, 0xFF);
+            var darkGrey = new Color32(0x8A, 0x94, 0xA8, 0xFF);
+
+            Color c = Color.clear;
+            // Đui đèn: 2 khấc ren + đáy tròn.
+            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.15f), new Vector2(0.07f, 0.04f), 0.03f), darkGrey);
+            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.25f), new Vector2(0.12f, 0.08f), 0.03f), grey);
+            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.25f), new Vector2(0.12f, 0.012f), 0f), darkGrey, outlineWidth: 0f);
+            // Bầu kính: hình tròn hợp với khối thu hẹp dần xuống cổ.
+            float bulb = Mathf.Min(Circle(p, new Vector2(0.5f, 0.58f), 0.25f),
+                                   Box(p, new Vector2(0.5f, 0.38f), new Vector2(0.13f, 0.08f), 0.04f));
+            c = Layer(c, p, bulb, yellow);
+            // Dây tóc chữ "U" và vệt sáng.
+            float filament = Mathf.Abs(Circle(p, new Vector2(0.5f, 0.5f), 0.07f)) - 0.02f;
+            filament = Mathf.Max(filament, p.y - 0.5f);
+            c = Layer(c, p, filament, new Color32(0xE0, 0x9A, 0x1E, 0xFF), outlineWidth: 0f);
+            c = Layer(c, p, Circle(p, new Vector2(0.41f, 0.67f), 0.06f), light, outlineWidth: 0f);
+            return c;
+        }
+
+        /// <summary>
+        /// Bàn tay trắng chỉ ngón trỏ lên trên (gợi ý, hướng dẫn). Đầu ngón trỏ nằm ở khoảng (0.42, 0.9):
+        /// code đặt pivot RectTransform tại đó để đầu ngón chạm đúng chỗ cần chỉ.
+        /// </summary>
+        private static Color Hand(Vector2 p)
+        {
+            var skin = Color.white;
+            var shade = new Color32(0xE4, 0xE8, 0xF2, 0xFF);
+            Color c = Color.clear;
+            // Ngón cái chìa sang trái, lòng bàn tay, 3 ngón gập (vệt ngang), ngón trỏ dựng thẳng.
+            // Ngón trỏ vẽ trước để lòng bàn tay che gốc ngón (trông liền một khối).
+            c = Layer(c, p, Box(p, new Vector2(0.42f, 0.62f), new Vector2(0.065f, 0.25f), 0.065f), skin);
+            c = Layer(c, p, Box(p, new Vector2(0.27f, 0.36f), new Vector2(0.1f, 0.06f), 0.06f), skin);
+            c = Layer(c, p, Box(p, new Vector2(0.53f, 0.3f), new Vector2(0.2f, 0.17f), 0.09f), skin);
+            // Ngón trỏ phần nằm trên lòng bàn tay: tô lại (không viền) để xoá đường viền ngang của lòng bàn tay.
+            c = Layer(c, p, Box(p, new Vector2(0.42f, 0.48f), new Vector2(0.03f, 0.05f), 0.02f), skin, outlineWidth: 0f);
+            for (int i = 0; i < 3; i++)
+                c = Layer(c, p, Box(p, new Vector2(0.58f + 0.07f * (i - 1), 0.44f), new Vector2(0.032f, 0.05f), 0.03f), shade, outlineWidth: 0.02f);
+            // Cổ tay áo xanh.
+            c = Layer(c, p, Box(p, new Vector2(0.55f, 0.08f), new Vector2(0.17f, 0.06f), 0.03f), new Color32(0x4A, 0x7B, 0xD0, 0xFF));
+            return c;
+        }
+
+        /// <summary>Ổ khoá vàng có lỗ khoá (booster chưa mở).</summary>
+        private static Color Lock(Vector2 p)
+        {
+            var gold = new Color32(0xFF, 0xC8, 0x3D, 0xFF);
+            var grey = new Color32(0xB8, 0xC0, 0xD0, 0xFF);
+            var dark = new Color32(0x2B, 0x35, 0x50, 0xFF);
+            Color c = Color.clear;
+            // Quai: vòng cung phía trên (chỉ lấy nửa trên của vành tròn) + 2 chân thẳng.
+            float ring = Mathf.Abs(Circle(p, new Vector2(0.5f, 0.56f), 0.16f)) - 0.05f;
+            float legs = Mathf.Min(Box(p, new Vector2(0.34f, 0.5f), new Vector2(0.05f, 0.08f), 0f), Box(p, new Vector2(0.66f, 0.5f), new Vector2(0.05f, 0.08f), 0f));
+            float shackle = Mathf.Min(Mathf.Max(ring, 0.56f - p.y), legs);
+            c = Layer(c, p, shackle, grey);
+            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.32f), new Vector2(0.26f, 0.2f), 0.06f), gold);
+            float hole = Mathf.Min(Circle(p, new Vector2(0.5f, 0.36f), 0.05f), Box(p, new Vector2(0.5f, 0.27f), new Vector2(0.022f, 0.07f), 0.02f));
+            c = Layer(c, p, hole, dark, outlineWidth: 0f);
             return c;
         }
 

@@ -615,8 +615,14 @@ namespace NutAway.EditorTools
 
         internal void SaveFromScene()
         {
+            bool shapeChanged = HasUnsavedChanges();
             Undo.RecordObject(_level, "Lưu level");
             _level.pieces = ScenePieces().Select(p => LevelLoader.ToData(p, Puzzle.transform)).ToList();
+            // Lời giải cho booster Gợi ý: vừa chạy Solver (cho đúng scene này) thì ghi lại; hình đổi mà chưa chạy thì xoá lời giải cũ.
+            if (_solutionStep != null)
+                _level.solution = Enumerable.Range(0, _solutionStep.Length).Where(i => _solutionStep[i] > 0).OrderBy(i => _solutionStep[i]).ToList();
+            else if (shapeChanged)
+                _level.solution = new List<int>();
             EditorUtility.SetDirty(_level);
             AssetDatabase.SaveAssets();
             ShowNotification(new GUIContent($"Đã lưu {_level.name}"));
@@ -839,6 +845,13 @@ namespace NutAway.EditorTools
                 }
                 _solutionStep = new int[g.ScrewCount];
                 for (int i = 0; i < m.solution.Count; i++) _solutionStep[m.solution[i]] = i + 1;
+                // Scene trùng file → ghi lời giải cho booster Gợi ý luôn (có thay đổi chưa lưu thì đợi bấm Lưu).
+                if (!HasUnsavedChanges())
+                {
+                    Undo.RecordObject(_level, "Ghi lời giải Gợi ý");
+                    _level.solution = new List<int>(m.solution);
+                    EditorUtility.SetDirty(_level);
+                }
                 SceneView.RepaintAll();
                 string diff = m.minTray <= 0 ? "Dễ" : m.minTray == 1 ? "Vừa" : m.minTray == 2 ? "Khó" : "Rất khó";
                 SetReport($"Giải được → độ khó: {diff}.\n{m.Summary()}\n" +
@@ -864,6 +877,7 @@ namespace NutAway.EditorTools
 
                 Undo.RecordObject(_level, "Tự sinh thứ tự hộp");
                 _level.boxOrder = order;
+                _level.solution = new List<int>();   // thứ tự hộp đổi thì lời giải cũ hết đúng
                 EditorUtility.SetDirty(_level);
                 _solutionStep = null;
                 SetReport($"Đã sinh {order.Count} hộp. Chơi hoàn hảo cần {minTray} ô khay (mục tiêu {target})." +
@@ -908,6 +922,7 @@ namespace NutAway.EditorTools
                 }
                 Undo.RecordObject(_level, "Tô màu theo lời giải");
                 _level.boxOrder = r.order;
+                _level.solution = new List<int>();
                 EditorUtility.SetDirty(_level);
                 MarkSceneDirty();
                 _solutionStep = null;

@@ -134,6 +134,7 @@ namespace NutAway.EditorTools
                 for (int s = 0; s < n; s++) g.screwColor[s] = bestColors[s];
                 var m = LevelSolver.Measure(g, bestOrder);
                 if (m.minTray < 0) return $"{head} | LỖI: màu dựng ra không giải được — {m.Summary()}";
+                level.solution = new List<int>(m.solution);   // cho booster Gợi ý
                 var asset = SaveLevel(spec.number, level, db);
                 string how = designed != null ? $"theo lời giải, {designed.steps} bước vá" : "cách cũ";
                 return $"{head} | {level.pieces.Count} (tỉa {pruned} dầm) | {n} | {multi} | {bestColors.Distinct().Count()} | {bestOrder.Count} | " +
@@ -159,6 +160,7 @@ namespace NutAway.EditorTools
             }
             asset.pieces = level.pieces;
             asset.boxOrder = level.boxOrder;
+            asset.solution = level.solution;
             EditorUtility.SetDirty(asset);
 
             while (db.levels.Count < number) db.levels.Add(null);
