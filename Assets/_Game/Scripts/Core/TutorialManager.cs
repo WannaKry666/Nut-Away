@@ -89,6 +89,8 @@ namespace NutAway
             Overlay?.Hide();
             Pointer?.Hide();
             _tapActive = false;
+            if (_rotator != null) _rotator.DragStarted -= HideDragHint;
+            _ui.ShowDragHint(false);
         }
 
         // ------------------------------------------------------------------

@@ -80,6 +80,13 @@ namespace NutAway
         private Quaternion _faceFrom, _faceTo;
         private float _faceTime = -1f, _faceDuration;
 
+        // Xoay khoe một vòng quanh trục đứng của camera (màn ăn mừng). _spinTime < 0 = không chạy.
+        private Quaternion _spinFrom;
+        private float _spinTime = -1f, _spinDuration, _spinDegrees;
+
+        /// <summary>Góc xoay của vật thể lúc bắt đầu level (mặt trước của mô hình quay về camera).</summary>
+        public Quaternion StartRotation { get; private set; }
+
         private void Awake()
         {
             if (cam == null) cam = Camera.main;
@@ -89,6 +96,7 @@ namespace NutAway
         private void Start()
         {
             _rotation = target.rotation;
+            StartRotation = _rotation;
             FitCamera();
             _velocity = new Vector2(-introSpin, 0f);
         }
@@ -130,10 +138,15 @@ namespace NutAway
             // Game tạm dừng (popup Cài đặt đang mở): bỏ thao tác đang dở, không xoay.
             if (GameManager.Paused) { EndPress(); _velocity = Vector2.zero; return; }
 
-            if (!HandlePinch()) HandlePointer();
+            // Đã thắng/thua: không cho kéo xoay nữa (màn ăn mừng tự điều khiển vật thể).
+            var gm = GameManager.Instance;
+            bool playing = gm == null || gm.State == GameState.Playing;
+            if (playing) { if (!HandlePinch()) HandlePointer(); }
+            else EndPress();
             HandleScroll();
 
             UpdateFace();
+            UpdateSpin();
 
             // Quán tính: khi không giữ tay thì vật thể quay tiếp theo _velocity rồi chậm dần.
             if (!_pressed || !IsDragging)
@@ -228,6 +241,35 @@ namespace NutAway
             float e = 1f - (1f - t) * (1f - t) * (1f - t);   // ease-out: nhanh lúc đầu, chậm dần khi tới nơi
             _rotation = Quaternion.Normalize(Quaternion.Slerp(_faceFrom, _faceTo, e));
             if (t >= 1f) _faceTime = -1f;
+        }
+
+        /// <summary>Đặt ngay góc xoay của vật thể (không tween), dừng mọi chuyển động đang có.</summary>
+        public void SetView(Quaternion rotation)
+        {
+            _rotation = Quaternion.Normalize(rotation);
+            target.rotation = _rotation;
+            _velocity = Vector2.zero;
+            _faceTime = _spinTime = -1f;
+        }
+
+        /// <summary>Xoay khoe <paramref name="degrees"/> độ quanh trục đứng của camera trong <paramref name="duration"/> giây.</summary>
+        public void Spin(float degrees, float duration)
+        {
+            _spinFrom = _rotation;
+            _spinDegrees = degrees;
+            _spinDuration = Mathf.Max(duration, 0.01f);
+            _spinTime = 0f;
+            _velocity = Vector2.zero;
+        }
+
+        private void UpdateSpin()
+        {
+            if (_spinTime < 0f) return;
+            _spinTime += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(_spinTime / _spinDuration);
+            float e = t * t * (3f - 2f * t);   // smoothstep: chậm – nhanh – chậm
+            _rotation = Quaternion.Normalize(Quaternion.AngleAxis(-_spinDegrees * e, cam.transform.up) * _spinFrom);
+            if (t >= 1f) _spinTime = -1f;
         }
 
         /// <summary>Rung camera trong <paramref name="duration"/> giây.</summary>

@@ -139,10 +139,16 @@ namespace NutAway
                 if (CurrentIndex >= 0) LevelProgress.Complete(CurrentIndex);   // mở khoá level sau
                 // Sao (chỉ để hiển thị, chưa lưu): thắng gọn 3 sao, phải hồi sinh mới qua thì 2 sao.
                 int stars = _revived ? 2 : 3;
-                ui.ShowWin(reward, stars);      // trước AddCoins: ô xu giữ số cũ chờ xu bay tới
+                // Xu và mở khoá level được tính ngay (thoát giữa chừng cũng không mất), còn popup thắng
+                // chỉ hiện sau màn ăn mừng 3D: lắp lại mô hình, xoay khoe, vỡ tung (chạm để bỏ qua).
+                CoinCounterUI.Hold(600f);         // ô xu đứng yên suốt màn ăn mừng; ShowWin đặt lại thời điểm chạy số
                 Economy.AddCoins(reward);
-                Sfx.Play(SfxType.Win);
-                Effects.Burst(puzzle.transform.position, Color.white, 80, 1.6f, multicolor: true);   // pháo giấy
+                WinSequence.Play(this, loader, puzzle, rotator, ApplySkins, () =>
+                {
+                    ui.ShowWin(reward, stars);   // ô xu chạy số khi đồng xu đầu tiên bay tới
+                    Sfx.Play(SfxType.Win);
+                    Effects.Burst(puzzle.transform.position, Color.white, 80, 1.6f, multicolor: true);   // pháo giấy
+                });
             }
             else if (s == GameState.Lost)
             {
