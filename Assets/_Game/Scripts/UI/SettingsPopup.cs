@@ -33,8 +33,6 @@ namespace NutAway
         [SerializeField] private Button restartButton;
         [SerializeField] private Button homeButton;
 
-        [SerializeField] private Color onColor = new Color(0.36f, 0.75f, 0.45f);
-        [SerializeField] private Color offColor = new Color(0.62f, 0.64f, 0.7f);
 
         public bool IsOpen => panel.activeSelf;
 
@@ -88,7 +86,7 @@ namespace NutAway
 
         private void Paint(Button toggle, bool on)
         {
-            toggle.image.color = on ? onColor : offColor;
+            toggle.image.color = on ? UITheme.Current.success : UITheme.Current.neutral;
             toggle.GetComponentInChildren<TMP_Text>().text = on ? "BẬT" : "TẮT";
         }
     }

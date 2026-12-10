@@ -26,6 +26,7 @@ namespace NutAway.EditorTools
         {
             Save("icon_gear", Gear);
             Save("icon_shop", Shop);
+            Save("icon_coin", Coin);
             Debug.Log("Đã tạo icon trong " + Folder);
         }
 
@@ -85,10 +86,40 @@ namespace NutAway.EditorTools
             return c;
         }
 
+        /// <summary>Đồng xu vàng, giữa dập nổi hình con tán lục giác (hợp chủ đề vặn ốc).</summary>
+        private static Color Coin(Vector2 p)
+        {
+            var gold = new Color32(0xFF, 0xC8, 0x3D, 0xFF);
+            var darkGold = new Color32(0xE0, 0x9A, 0x1E, 0xFF);
+            var light = new Color32(0xFF, 0xE8, 0x8A, 0xFF);
+            var c0 = new Vector2(0.5f, 0.5f);
+
+            Color c = Color.clear;
+            // Vành ngoài tối (cạnh đồng xu) lệch xuống một chút cho cảm giác dày.
+            c = Layer(c, p, Circle(p, c0 + new Vector2(0f, -0.03f), 0.42f), darkGold);
+            // Mặt đồng xu.
+            c = Layer(c, p, Circle(p, c0 + new Vector2(0f, 0.01f), 0.40f), gold);
+            // Vòng chìm bên trong.
+            c = Layer(c, p, Circle(p, c0 + new Vector2(0f, 0.01f), 0.29f), darkGold, outlineWidth: 0f);
+            c = Layer(c, p, Circle(p, c0 + new Vector2(0f, 0.01f), 0.26f), gold, outlineWidth: 0f);
+            // Con tán lục giác + lỗ tròn ở giữa.
+            c = Layer(c, p, Hexagon(p, c0 + new Vector2(0f, 0.01f), 0.15f), light, outlineWidth: 0.02f);
+            c = Layer(c, p, Circle(p, c0 + new Vector2(0f, 0.01f), 0.06f), darkGold, outlineWidth: 0f);
+            return c;
+        }
+
         // ------------------------------------------------------------------
         // Hàm khoảng cách (âm = bên trong).
         // ------------------------------------------------------------------
         private static float Circle(Vector2 p, Vector2 center, float radius) => (p - center).magnitude - radius;
+
+        /// <summary>Lục giác đều (đỉnh hướng sang trái/phải), r = khoảng cách từ tâm tới cạnh.</summary>
+        private static float Hexagon(Vector2 p, Vector2 center, float r)
+        {
+            Vector2 d = p - center;
+            float x = Mathf.Abs(d.x), y = Mathf.Abs(d.y);
+            return Mathf.Max(x * 0.866f + y * 0.5f, y) - r;
+        }
 
         /// <summary>Hình chữ nhật bo góc: tâm, nửa kích thước, bán kính bo.</summary>
         private static float Box(Vector2 p, Vector2 center, Vector2 half, float round)

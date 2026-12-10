@@ -17,9 +17,6 @@ namespace NutAway
         [SerializeField] private Image background;
         [SerializeField] private TMP_Text badge;
 
-        [SerializeField] private Color normalColor = new Color(0.24f, 0.28f, 0.40f);
-        [SerializeField] private Color activeColor = new Color(0.98f, 0.55f, 0.18f);
-
         private void OnEnable()
         {
             button.onClick.AddListener(OnClick);
@@ -51,7 +48,8 @@ namespace NutAway
             int count = Economy.GetBoosters(type);
             badge.text = count > 0 ? count.ToString() : $"{controller.UnitPrice(type)} xu";
             bool active = type == BoosterType.Hammer && controller.HammerArmed;
-            background.color = active ? activeColor : normalColor;
+            // Màu lấy từ theme: xanh dương bình thường, cam khi Búa đang bật.
+            background.color = active ? UITheme.Current.primary : UITheme.Current.secondary;
             button.interactable = active || controller.CanUse(type);
         }
 

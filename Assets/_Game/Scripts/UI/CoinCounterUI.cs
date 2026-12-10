@@ -18,6 +18,7 @@ namespace NutAway
 
         private void OnDisable() => Economy.CoinsChanged -= Refresh;
 
-        private void Refresh(int coins) => text.text = $"{coins} xu";
+        // Chỉ hiện số: icon đồng xu nằm ngay bên trái (do Trang trí UI thêm vào).
+        private void Refresh(int coins) => text.text = coins.ToString();
     }
 }

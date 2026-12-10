@@ -110,8 +110,8 @@ namespace NutAway
         private void ShowTab(ShopItemType tab)
         {
             _tab = tab;
-            boosterTab.interactable = tab != ShopItemType.Booster;   // tab đang mở thì mờ đi
-            skinTab.interactable = tab != ShopItemType.Skin;
+            PaintTab(boosterTab, tab == ShopItemType.Booster);
+            PaintTab(skinTab, tab == ShopItemType.Skin);
 
             // Xoá các dòng cũ rồi tạo lại.
             foreach (var v in _views) Destroy(v.gameObject);
@@ -124,6 +124,13 @@ namespace NutAway
                 view.Bind(item, this);
                 _views.Add(view);
             }
+        }
+
+        /// <summary>Tab đang mở: màu cam và to hơn một chút. Tab còn lại: xám, kích thước thường.</summary>
+        private static void PaintTab(Button tab, bool active)
+        {
+            tab.image.color = active ? UITheme.Current.primary : UITheme.Current.neutral;
+            tab.transform.localScale = Vector3.one * (active ? 1.08f : 1f);
         }
 
         private void RefreshAll()

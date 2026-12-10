@@ -16,10 +16,6 @@ namespace NutAway
         [SerializeField] private TMP_Text actionLabel;
         [SerializeField] private Image actionBackground;
 
-        private static readonly Color BuyColor = new Color(0.98f, 0.55f, 0.18f);
-        private static readonly Color UseColor = new Color(0.30f, 0.72f, 0.36f);
-        private static readonly Color DoneColor = new Color(0.35f, 0.38f, 0.48f);
-
         private ShopItem _item;
         private ShopUI _shop;
 
@@ -41,23 +37,24 @@ namespace NutAway
             if (_item.type == ShopItemType.Booster)
             {
                 description.text = $"{_item.description}\nĐang có: {Economy.GetBoosters(_item.booster)}";
-                SetAction($"Mua {_item.price} xu", BuyColor, Economy.Coins >= _item.price);
+                SetAction($"Mua {_item.price} xu", UITheme.Current.primary, Economy.Coins >= _item.price);
                 return;
             }
 
             description.text = _item.description;
             if (!Economy.Owns(_item))
-                SetAction($"Mua {_item.price} xu", BuyColor, Economy.Coins >= _item.price);
+                SetAction($"Mua {_item.price} xu", UITheme.Current.primary, Economy.Coins >= _item.price);
             else if (_shop.IsEquipped(_item))
-                SetAction("Đang dùng", DoneColor, false);
+                SetAction("Đang dùng", UITheme.Current.neutral, false);
             else
-                SetAction("Dùng", UseColor, true);
+                SetAction("Dùng", UITheme.Current.success, true);
         }
 
         private void SetAction(string label, Color color, bool interactable)
         {
             actionLabel.text = label;
-            actionBackground.color = color;
+            // Không bấm được (thiếu xu / đang dùng) thì tô xám thay vì để Button pha mờ màu cam thành màu đục.
+            actionBackground.color = interactable ? color : UITheme.Current.neutral;
             actionButton.interactable = interactable;
         }
 

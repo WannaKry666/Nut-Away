@@ -32,6 +32,8 @@ namespace NutAway
         public Color cardInner = new Color(0.95f, 0.89f, 0.78f);  // kem đậm hơn
         [Tooltip("Lớp tối phủ sau popup")]
         public Color dim = new Color(0.08f, 0.10f, 0.18f, 0.60f);
+        [Tooltip("Viên thuốc tối mờ: ô xu, toast, gợi ý, badge")]
+        public Color pill = new Color(0.10f, 0.12f, 0.22f, 0.60f);
         [Tooltip("Màu bóng đổ dưới thẻ/nút")]
         public Color shadow = new Color(0.10f, 0.12f, 0.22f, 0.35f);
 
