@@ -86,6 +86,9 @@ namespace NutAway
             if (LevelProgress.TestLevel != null) ui.SetTitle($"Test: {CurrentLevel.name}");
             else ui.SetLevel(CurrentIndex + 1);
 
+            // Tới đúng level mở khoá một booster: popup giới thiệu + tặng 1 lượt (chỉ lần đầu).
+            BoosterIntro.TryStart(boosters, CurrentIndex);
+
             // Level đầu tiên: hiện gợi ý "kéo để xoay" cho tới khi người chơi kéo lần đầu.
             if (CurrentIndex == 0)
             {

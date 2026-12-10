@@ -25,5 +25,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 94acb8fcd6707a84fb487df6245c3599, type: 2}
   - {fileID: 11400000, guid: 2fdd0e935909c6e409279339e7e8da64, type: 2}
   boosterUnitPrice: 3c000000500000006400000028000000
+  boosterUnlockLevel: 07000000050000000900000003000000
   winReward: 20
   noTrayBonus: 10

@@ -31,6 +31,9 @@ namespace NutAway.EditorTools
             Save("icon_hint", Hint);
             Save("icon_hand", Hand);
             Save("icon_lock", Lock);
+            Save("icon_hammer", Hammer);
+            Save("icon_slot", SlotIcon);
+            Save("icon_box", BoxIcon);
 
             // Gắn icon vào UITheme để code lúc chạy (màn thắng) lấy được qua UITheme.Current.
             var theme = AssetDatabase.LoadAssetAtPath<UITheme>(ThemePath);
@@ -41,6 +44,9 @@ namespace NutAway.EditorTools
                 theme.hintIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hint.png");
                 theme.hand = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hand.png");
                 theme.lockIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_lock.png");
+                theme.hammerIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hammer.png");
+                theme.slotIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_slot.png");
+                theme.boxIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_box.png");
                 EditorUtility.SetDirty(theme);
                 AssetDatabase.SaveAssets();
             }
@@ -205,6 +211,57 @@ namespace NutAway.EditorTools
             float hole = Mathf.Min(Circle(p, new Vector2(0.5f, 0.36f), 0.05f), Box(p, new Vector2(0.5f, 0.27f), new Vector2(0.022f, 0.07f), 0.02f));
             c = Layer(c, p, hole, dark, outlineWidth: 0f);
             return c;
+        }
+
+        /// <summary>Búa nghiêng 35°: cán gỗ, đầu búa xám.</summary>
+        private static Color Hammer(Vector2 p)
+        {
+            var wood = new Color32(0xD9, 0x8E, 0x4A, 0xFF);
+            var steel = new Color32(0xB8, 0xC0, 0xD0, 0xFF);
+            var light = new Color32(0xE4, 0xE8, 0xF2, 0xFF);
+            // Xoay toạ độ ngược 35° quanh tâm để vẽ búa thẳng đứng rồi nó sẽ hiện nghiêng.
+            var q = Rotate(p - new Vector2(0.5f, 0.5f), -35f) + new Vector2(0.5f, 0.5f);
+            Color c = Color.clear;
+            c = Layer(c, q, Box(q, new Vector2(0.5f, 0.38f), new Vector2(0.055f, 0.3f), 0.05f), wood);
+            c = Layer(c, q, Box(q, new Vector2(0.5f, 0.72f), new Vector2(0.24f, 0.1f), 0.05f), steel);
+            c = Layer(c, q, Box(q, new Vector2(0.45f, 0.76f), new Vector2(0.15f, 0.025f), 0.02f), light, outlineWidth: 0f);
+            return c;
+        }
+
+        /// <summary>Ô khay tròn có dấu "+" xanh lá (booster thêm ô khay).</summary>
+        private static Color SlotIcon(Vector2 p)
+        {
+            var grey = new Color32(0x6B, 0x75, 0x90, 0xFF);
+            var rim = new Color32(0xE4, 0xE8, 0xF2, 0xFF);
+            var green = new Color32(0x55, 0xC7, 0x4D, 0xFF);
+            var c0 = new Vector2(0.5f, 0.5f);
+            Color c = Color.clear;
+            c = Layer(c, p, Circle(p, c0, 0.38f), rim);
+            c = Layer(c, p, Circle(p, c0, 0.28f), grey, outlineWidth: 0.02f);
+            float plus = Mathf.Min(Box(p, c0, new Vector2(0.16f, 0.05f), 0.03f), Box(p, c0, new Vector2(0.05f, 0.16f), 0.03f));
+            c = Layer(c, p, plus, green, outlineWidth: 0.03f);
+            return c;
+        }
+
+        /// <summary>Hộp đựng ốc cam bo góc với 3 lỗ (booster hộp phụ).</summary>
+        private static Color BoxIcon(Vector2 p)
+        {
+            var orange = new Color32(0xFF, 0x9A, 0x3C, 0xFF);
+            var dark = new Color32(0xC8, 0x6A, 0x1E, 0xFF);
+            var hole = new Color32(0x6B, 0x75, 0x90, 0xFF);
+            Color c = Color.clear;
+            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.42f), new Vector2(0.36f, 0.24f), 0.08f), dark);
+            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.47f), new Vector2(0.36f, 0.22f), 0.08f), orange);
+            c = Layer(c, p, Circle(p, new Vector2(0.5f, 0.57f), 0.07f), hole, outlineWidth: 0.02f);
+            c = Layer(c, p, Circle(p, new Vector2(0.37f, 0.4f), 0.07f), hole, outlineWidth: 0.02f);
+            c = Layer(c, p, Circle(p, new Vector2(0.63f, 0.4f), 0.07f), hole, outlineWidth: 0.02f);
+            return c;
+        }
+
+        private static Vector2 Rotate(Vector2 v, float degrees)
+        {
+            float r = degrees * Mathf.Deg2Rad, cs = Mathf.Cos(r), sn = Mathf.Sin(r);
+            return new Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
         }
 
         /// <summary>Ngôi sao 5 cánh nhọn hướng lên (công thức SDF của Inigo Quilez). r = bán kính đỉnh, rf = độ "mập" cánh.</summary>

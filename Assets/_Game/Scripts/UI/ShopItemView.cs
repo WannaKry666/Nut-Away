@@ -36,6 +36,15 @@ namespace NutAway
 
             if (_item.type == ShopItemType.Booster)
             {
+                // Booster chưa mở khoá thì chưa cho mua (mua rồi cũng chưa dùng được).
+                if (!_shop.Catalog.IsUnlocked(_item.booster))
+                {
+                    description.text = _item.description;
+                    SetAction($"Mở ở Lv {_shop.Catalog.UnlockLevel(_item.booster)}", UITheme.Current.neutral, false);
+                    swatch.color = Color.Lerp(_item.previewColor, UITheme.Current.neutral, 0.7f);
+                    return;
+                }
+                swatch.color = _item.previewColor;
                 description.text = $"{_item.description}\nĐang có: {Economy.GetBoosters(_item.booster)}";
                 SetAction($"Mua {_item.price} xu", UITheme.Current.primary, Economy.Coins >= _item.price);
                 return;

@@ -26,6 +26,11 @@ namespace NutAway
 
         public int UnitPrice(BoosterType t) => catalog.UnitPrice(t);
 
+        public ShopCatalog Catalog => catalog;
+
+        /// <summary>Booster vừa được dùng thành công (popup giới thiệu booster chờ sự kiện này).</summary>
+        public event Action<BoosterType> Used;
+
         private void OnEnable()
         {
             router.HammerUsed += OnHammerUsed;
@@ -114,6 +119,7 @@ namespace NutAway
                     break;
             }
             RaiseChanged();
+            Used?.Invoke(t);
             return null;
         }
 

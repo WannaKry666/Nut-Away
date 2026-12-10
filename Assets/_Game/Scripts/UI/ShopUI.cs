@@ -18,6 +18,7 @@ namespace NutAway
     public class ShopUI : MonoBehaviour
     {
         [SerializeField] private ShopCatalog catalog;
+        public ShopCatalog Catalog => catalog;
         [SerializeField] private GameObject panel;
         [SerializeField] private RectTransform listContent;   // Content của ScrollRect (có VerticalLayoutGroup)
         [SerializeField] private ShopItemView itemPrefab;

@@ -23,6 +23,44 @@ namespace NutAway
             return t == BoosterType.Hint ? 40 : 80;
         }
 
+        [Tooltip("Booster mở khoá ở level nào (số level tính từ 1, theo thứ tự BoosterType: Ô khay, Búa, Hộp phụ, Gợi ý). " +
+                 "Trước level đó nút booster bị khoá; tới đúng level đó thì có popup giới thiệu và được tặng 1 cái.")]
+        public int[] boosterUnlockLevel = { 7, 5, 9, 3 };
+
+        /// <summary>Level (từ 1) mở khoá booster. Asset cũ thiếu số cho booster mới thì coi như mở từ đầu.</summary>
+        public int UnlockLevel(BoosterType t)
+        {
+            int i = (int)t;
+            return boosterUnlockLevel != null && i < boosterUnlockLevel.Length ? boosterUnlockLevel[i] : 1;
+        }
+
+        /// <summary>
+        /// Người chơi đã mở khoá booster này chưa: level cao nhất đã mở ≥ level mở khoá.
+        /// Đang Test Play từ Level Editor thì mở hết để thử cho tiện.
+        /// </summary>
+        public bool IsUnlocked(BoosterType t) =>
+            LevelProgress.TestLevel != null || LevelProgress.CurrentIndex + 1 >= UnlockLevel(t);
+
+        /// <summary>Tên ngắn của booster (nút, popup giới thiệu).</summary>
+        public static string BoosterName(BoosterType t) => t switch
+        {
+            BoosterType.ExtraSlot => "+1 Ô khay",
+            BoosterType.Hammer => "Búa",
+            BoosterType.ExtraBox => "Hộp phụ",
+            BoosterType.Hint => "Gợi ý",
+            _ => t.ToString(),
+        };
+
+        /// <summary>Mô tả một dòng cho popup giới thiệu.</summary>
+        public static string BoosterDescription(BoosterType t) => t switch
+        {
+            BoosterType.ExtraSlot => "Mở thêm 1 ô khay chờ. Dùng khi khay sắp đầy.",
+            BoosterType.Hammer => "Đập bay một con ốc dù nó đang bị mảnh khác che.",
+            BoosterType.ExtraBox => "Mở thêm một hộp cho màu đang cần nhất.",
+            BoosterType.Hint => "Chỉ ra con ốc nên tháo tiếp theo.",
+            _ => "",
+        };
+
         [Tooltip("Xu thưởng khi thắng level.")]
         public int winReward = 20;
 

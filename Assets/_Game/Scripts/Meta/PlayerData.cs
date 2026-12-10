@@ -30,5 +30,6 @@ namespace NutAway
         public bool musicOn = true;       // nhạc nền
         public bool vibrationOn = true;   // rung điện thoại
         public bool vfxOn = true;         // hạt nổ, pháo giấy, rung camera
+        public List<string> tutorialsDone = new List<string>();   // các hướng dẫn đã xem (mỗi cái chỉ hiện một lần)
     }
 }

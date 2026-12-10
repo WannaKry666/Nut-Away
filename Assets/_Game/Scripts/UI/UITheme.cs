@@ -66,6 +66,20 @@ namespace NutAway
         public Sprite hand;
         [Tooltip("Ổ khoá: booster chưa mở")]
         public Sprite lockIcon;
+        [Tooltip("Icon booster Búa, +1 Ô khay, Hộp phụ (popup giới thiệu booster)")]
+        public Sprite hammerIcon;
+        public Sprite slotIcon;
+        public Sprite boxIcon;
+
+        /// <summary>Icon của một booster (null nếu chưa sinh icon).</summary>
+        public Sprite BoosterIcon(BoosterType t) => t switch
+        {
+            BoosterType.ExtraSlot => slotIcon,
+            BoosterType.Hammer => hammerIcon,
+            BoosterType.ExtraBox => boxIcon,
+            BoosterType.Hint => hintIcon,
+            _ => null,
+        };
 
         [Header("Font (sinh bằng Tools/Nut Away/Tạo font UI)")]
         [Tooltip("Font tròn kiểu đồ chơi")]
