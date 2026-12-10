@@ -18,6 +18,9 @@ namespace NutAway
 
         private readonly RaycastHit[] _hits = new RaycastHit[32];
 
+        /// <summary>Người chơi giữ tay lên một mảnh làm nó mờ đi (hướng dẫn "nhìn xuyên").</summary>
+        public event System.Action<Piece> GhostShown;
+
         private void Awake()
         {
             if (cam == null) cam = Camera.main;
@@ -55,7 +58,7 @@ namespace NutAway
             if (PickScrew(ray) != null) return;   // nhấn trúng ốc thì là tháo ốc, không làm mờ
 
             _ghost = PickPiece(ray);
-            if (_ghost != null) _ghost.SetSeeThrough(true);
+            if (_ghost != null) { _ghost.SetSeeThrough(true); GhostShown?.Invoke(_ghost); }
         }
 
         private void HandleRelease()

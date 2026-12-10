@@ -25,6 +25,15 @@ namespace NutAway
         /// <summary>Phát ra khi Búa vừa được dùng để tháo một ốc bị che.</summary>
         public event System.Action HammerUsed;
 
+        /// <summary>Một con ốc vừa được tháo khỏi vật thể (vào hộp hoặc khay).</summary>
+        public event System.Action<Screw> Unscrewed;
+
+        /// <summary>Một con ốc vừa được đưa vào khay chờ (hướng dẫn "khay chờ").</summary>
+        public event System.Action<Screw> ScrewToTray;
+
+        /// <summary>Người chơi chạm vào ốc đang bị che (không có Búa) → ốc rung.</summary>
+        public event System.Action<Screw> BlockedTap;
+
         /// <summary>Số ốc nhiều nhất từng nằm trong khay cùng lúc (dùng để tính thưởng).</summary>
         public int MaxTrayUsed { get; private set; }
 
@@ -58,6 +67,7 @@ namespace NutAway
                 if (!HammerArmed)
                 {
                     screw.Shake();
+                    BlockedTap?.Invoke(screw);
                     return;
                 }
                 usingHammer = true;
@@ -70,6 +80,7 @@ namespace NutAway
                 _flying++;
                 screw.Unscrew(box.Reserve(), () => { _flying--; box.NotifyArrived(); });
                 if (usingHammer) ConsumeHammer();
+                Unscrewed?.Invoke(screw);
                 return;
             }
 
@@ -81,6 +92,8 @@ namespace NutAway
                 _flying++;
                 screw.Unscrew(slot, () => { _flying--; Sfx.Play(SfxType.Tray); FlushTray(); });
                 if (usingHammer) ConsumeHammer();
+                Unscrewed?.Invoke(screw);
+                ScrewToTray?.Invoke(screw);
                 return;
             }
 

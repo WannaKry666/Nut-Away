@@ -23,7 +23,8 @@ namespace NutAway
         private RectTransform _hand;
         private Image _image;
         private Camera _cam;
-        private Screw _screw;
+        private Screw _screw;          // đang chỉ một con ốc trên vật thể (tự ẩn khi ốc bị tháo)
+        private Transform _target;     // hoặc chỉ một vật bất kỳ: mảnh, ốc trong khay...
         private float _until;
 
         /// <summary>Bàn tay của scene hiện tại (tạo ở lần gọi đầu). Null nếu scene không có GameUI.</summary>
@@ -58,13 +59,16 @@ namespace NutAway
         public void Point(Screw screw, float duration)
         {
             _screw = screw;
+            _target = null;
             _until = Time.unscaledTime + duration;
+            transform.SetAsLastSibling();   // nằm trên lớp hướng dẫn (nếu có)
             Update();
         }
 
         public void Hide()
         {
             _screw = null;
+            _target = null;
             SetVisible(false);
         }
 
@@ -81,15 +85,29 @@ namespace NutAway
             if (_image.enabled != on) _image.enabled = on;
         }
 
+        /// <summary>
+        /// Chỉ vào một vật bất kỳ (mảnh, ốc đang nằm trong khay...). Với mảnh thì chỉ vào tâm khung hình của nó.
+        /// Đưa bàn tay lên trên cùng Canvas để không bị lớp hướng dẫn che.
+        /// </summary>
+        public void PointAt(Transform target, float duration)
+        {
+            _screw = null;
+            _target = target;
+            _until = Time.unscaledTime + duration;
+            transform.SetAsLastSibling();
+            Update();
+        }
+
         private void Update()
         {
             var gm = GameManager.Instance;
-            bool alive = _screw != null && !_screw.IsRemoved && Time.unscaledTime < _until;
-            if (!alive) { if (_screw != null) Hide(); return; }
+            bool alive = Time.unscaledTime < _until &&
+                         ((_screw != null && !_screw.IsRemoved) || (_screw == null && _target != null));
+            if (!alive) { if (_screw != null || _target != null) Hide(); return; }
             if (GameManager.Paused || (gm != null && gm.State != GameState.Playing)) { SetVisible(false); return; }
 
-            // Điểm cần chỉ: đầu ốc (nhô ra khỏi mặt mảnh một chút theo hướng rút).
-            Vector3 world = _screw.transform.position + _screw.Outward * 0.15f;
+            // Điểm cần chỉ: đầu ốc (nhô ra khỏi mặt mảnh một chút theo hướng rút), hoặc tâm vật được chỉ.
+            Vector3 world = _screw != null ? _screw.transform.position + _screw.Outward * 0.15f : Center(_target);
             Vector3 screen = _cam.WorldToScreenPoint(world);
             if (screen.z <= 0f) { SetVisible(false); return; }   // nằm sau camera
 
@@ -98,6 +116,13 @@ namespace NutAway
             float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f)) * Bob;
             _hand.anchoredPosition = local + new Vector2(0f, -bob);
             SetVisible(true);
+        }
+
+        /// <summary>Tâm khung hình (bounds) của vật: mảnh voxel có gốc toạ độ lệch khỏi tâm nên không dùng position.</summary>
+        private static Vector3 Center(Transform t)
+        {
+            var r = t.GetComponentInChildren<Renderer>();
+            return r != null ? r.bounds.center : t.position;
         }
     }
 }

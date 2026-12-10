@@ -81,6 +81,8 @@ namespace NutAway
             _text.text = text;
             _target = pointAt;
             _dim.enabled = block;
+            // Nền tối nhạt hơn popup thường để vẫn nhìn rõ bàn chơi phía sau (khay, vật thể).
+            var dc = UITheme.Current.dim; dc.a *= 0.55f; _dim.color = dc;
             _hand.gameObject.SetActive(pointAt != null);
             _hideAt = seconds > 0f ? Time.unscaledTime + seconds : -1f;
 
@@ -88,6 +90,20 @@ namespace NutAway
             _bubble.localScale = Vector3.one * 0.7f;
             UITween.Scale(_bubble, Vector3.one, 0.3f, Ease.OutBack);
             LateUpdate();
+        }
+
+        /// <summary>
+        /// Chọn độ cao bong bóng để không che vật 3D đang được chỉ (bàn tay nằm ngay dưới vật đó):
+        /// vật ở xa vị trí ưa thích thì giữ nguyên; vật nằm gần thì đẩy bong bóng lên phía trên vật.
+        /// </summary>
+        public float BubbleYAvoiding(Vector3 world, float preferred)
+        {
+            var cam = Camera.main;
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, screen, null, out var local);
+            // Bàn tay (cao ~150) nằm dưới vật, bong bóng cao ~200: cần cách vật khoảng 280 về phía dưới.
+            if (preferred < local.y - 280f) return preferred;
+            return local.y + 230f;
         }
 
         public void Hide()

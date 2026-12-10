@@ -89,12 +89,8 @@ namespace NutAway
             // Tới đúng level mở khoá một booster: popup giới thiệu + tặng 1 lượt (chỉ lần đầu).
             BoosterIntro.TryStart(boosters, CurrentIndex);
 
-            // Level đầu tiên: hiện gợi ý "kéo để xoay" cho tới khi người chơi kéo lần đầu.
-            if (CurrentIndex == 0)
-            {
-                ui.ShowDragHint(true);
-                rotator.DragStarted += HideDragHint;
-            }
+            // Hướng dẫn cách chơi (chạm ốc ở Level 1, khay chờ, ốc bị chặn, nhìn xuyên) và gợi ý "kéo để xoay".
+            TutorialManager.Attach(this, router, rotator, boxes, ui, CurrentIndex);
         }
 
         private void OnEnable()
@@ -123,12 +119,6 @@ namespace NutAway
         {
             if (State == GameState.Playing && router.IsStuck)
                 SetState(GameState.Lost);
-        }
-
-        private void HideDragHint()
-        {
-            rotator.DragStarted -= HideDragHint;
-            ui.ShowDragHint(false);
         }
 
         private void OnAllBoxesDone()
