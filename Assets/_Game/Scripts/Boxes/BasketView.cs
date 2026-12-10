@@ -3,35 +3,43 @@ using UnityEngine;
 namespace NutAway
 {
     /// <summary>
-    /// Phần "nhìn" của Giỏ (booster Chổi). Dữ liệu ô nào chứa ốc nào vẫn do <see cref="HoldingTray"/> trên cùng object giữ,
-    /// nên Giỏ hoạt động y như khay chờ: ốc trong giỏ tự bay vào hộp cùng màu khi hộp đó mở.
+    /// Phần "nhìn" của Hộp đồ nghề (booster Chổi; trong code vẫn gọi là Basket). Dữ liệu ô nào chứa ốc nào vẫn do <see cref="HoldingTray"/> trên cùng object giữ,
+    /// nên nó hoạt động y như khay chờ: ốc trong hộp đồ nghề tự bay vào hộp cùng màu khi hộp đó mở.
     ///
-    /// Script này chỉ lo hai việc:
-    ///   1. Đặt Giỏ ở góc phải dưới màn hình (theo toạ độ viewport, nên màn hình dài/ngắn đều đúng chỗ).
-    ///   2. Giỏ trống thì thu nhỏ biến mất; có ốc thì bật ra.
+    /// Hộp đồ nghề nhỏ cỡ một icon, nằm sát mép phải ngay dưới khay chờ (độ cao đặt trong scene, vị trí ngang căn theo viewport).
+    /// Ốc bay vào nhỏ lại theo kích thước ô đích (Screw.FlyRoutine).
     ///
-    /// Cấu trúc (dựng bằng menu/eval, nằm dưới CameraRig cạnh HoldingTray):
+    /// Hình hộp đồ nghề được dựng bằng code lúc chạy (<see cref="ToolboxMesh"/>), nghiêng về phía camera để thấy lòng hộp.
+    /// 7 ô chứa ốc xếp thành đống (4 dưới, 3 trên, mỗi ô lệch và nghiêng một chút) nên ốc trông như bị đổ vào;
+    /// lỗ tròn của ô bị ẩn để chỉ thấy ốc nằm trong hộp.
+    ///
+    /// Cấu trúc:
     ///   Basket (HoldingTray + BasketView)
-    ///     └ Body          (thân giỏ)
+    ///     └ Visual        (tạo lúc chạy: thân, lòng, vành, vách đầu, tay cầm, nhãn)
     ///     └ TraySlot0..6  (ô chứa ốc, prefab TraySlot)
     /// </summary>
     [RequireComponent(typeof(HoldingTray))]
     public class BasketView : MonoBehaviour
     {
-        [Tooltip("Tâm Giỏ theo toạ độ viewport (0,0 = góc trái dưới, 1,1 = góc phải trên).")]
-        [SerializeField] private Vector2 viewport = new Vector2(0.8f, 0.2f);
-
         [Tooltip("Thời gian bật ra / thu lại (giây).")]
         [SerializeField] private float popTime = 0.25f;
 
-        [Tooltip("Thân giỏ (dùng chung mesh và material với thân hộp ốc), tô màu bên dưới.")]
-        [SerializeField] private Renderer body;
-        [SerializeField] private Color bodyColor = new Color(0.85f, 0.6f, 0.35f);   // màu mây tre
+        [Tooltip("Material Lit dùng chung cho các phần của hộp (màu tô bằng MaterialPropertyBlock).")]
+        [SerializeField] private Material material;
+
+        [Tooltip("Nghiêng hộp về phía camera (độ) để thấy lòng hộp và ốc bên trong.")]
+        [SerializeField] private float tilt = 12f;
+
+        [Tooltip("Tâm hộp đồ nghề theo chiều ngang màn hình (viewport: 0 = mép trái, 1 = mép phải). Chiều cao giữ như đặt trong scene (ngay dưới khay).")]
+        [SerializeField, Range(0f, 1f)] private float viewportX = 0.88f;
 
         private HoldingTray _basket;
         private Vector3 _fullScale;
         private float _shown;            // 0 = ẩn hẳn, 1 = hiện đủ
-        private Vector2Int _screenSize;  // kích thước màn hình lúc đặt vị trí lần trước
+        private Vector2Int _screenSize;  // kích thước màn hình lúc căn vị trí lần trước
+
+        /// <summary>Góc nghiêng (dùng để tính chỗ đặt các ô khi dựng scene).</summary>
+        public float Tilt => tilt;
 
         private void Awake()
         {
@@ -39,35 +47,34 @@ namespace NutAway
             _fullScale = transform.localScale;
             transform.localScale = Vector3.zero;
 
-            if (body != null)
-            {
-                var block = new MaterialPropertyBlock();
-                body.GetPropertyBlock(block);
-                block.SetColor("_BaseColor", bodyColor);
-                body.SetPropertyBlock(block);
-            }
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(transform, false);
+            // Xoay quanh trục X một góc âm: miệng hộp ngả về phía camera (camera nhìn theo +Z).
+            visual.localRotation = Quaternion.Euler(-tilt, 0f, 0f);
+            ToolboxMesh.Build(visual, material);
         }
 
         private void Start() => Place();
 
         /// <summary>
-        /// Đặt Giỏ ở điểm <see cref="viewport"/>, giữ nguyên khoảng cách tới camera như lúc dựng scene.
-        /// Giỏ là con của CameraRig (gắn vào camera) nên chỉ cần tính lại khi đổi kích thước màn hình.
+        /// Căn hộp sát mép phải: giữ nguyên độ cao và khoảng cách tới camera, chỉ đổi vị trí ngang theo <see cref="viewportX"/>.
+        /// Màn hình hẹp/rộng khác nhau vẫn nằm đúng mép. Hộp là con của CameraRig nên chỉ cần căn lại khi đổi kích thước màn hình.
         /// </summary>
         private void Place()
         {
             var cam = Camera.main;
             if (cam == null) return;
             _screenSize = new Vector2Int(Screen.width, Screen.height);
-            float depth = Vector3.Dot(transform.position - cam.transform.position, cam.transform.forward);
-            transform.position = cam.ViewportToWorldPoint(new Vector3(viewport.x, viewport.y, depth));
+            Vector3 vp = cam.WorldToViewportPoint(transform.position);
+            vp.x = viewportX;
+            transform.position = cam.ViewportToWorldPoint(vp);
         }
 
         private void LateUpdate()
         {
             if (Screen.width != _screenSize.x || Screen.height != _screenSize.y) Place();
 
-            // Ốc còn đang bay tới giỏ cũng tính (HoldingTray giữ chỗ ngay lúc Reserve), nên giỏ bật ra trước khi ốc tới.
+            // Ốc còn đang bay tới hộp cũng tính (HoldingTray giữ chỗ ngay lúc Reserve), nên hộp bật ra trước khi ốc tới.
             float target = _basket.Count > 0 ? 1f : 0f;
             if (Mathf.Approximately(_shown, target)) return;
             _shown = Mathf.MoveTowards(_shown, target, Time.deltaTime / popTime);

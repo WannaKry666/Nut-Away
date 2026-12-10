@@ -59,7 +59,7 @@ namespace NutAway
             BoosterType.Hammer => "Phá vỡ một khối đang che ốc. Ốc trên khối vẫn ở lại chỗ cũ.",
             BoosterType.ExtraBox => "Chạm hộp có ổ khoá để mở thêm hộp, đúng màu đang cần nhất.",
             BoosterType.Magnet => "Hút ốc cùng màu vào hộp bên trái cho tới khi đầy, kể cả ốc bị che.",
-            BoosterType.Broom => "Quét ốc trong khay vào giỏ. Ốc trong giỏ tự vào hộp cùng màu.",
+            BoosterType.Broom => "Quét ốc trong khay vào hộp đồ nghề. Ốc trong đó tự vào hộp cùng màu.",
             _ => "",
         };
 

@@ -11,7 +11,7 @@ namespace NutAway
     ///   Hammer    : bật/tắt Búa. Booster chỉ bị trừ khi Búa thật sự phá vỡ một khối.
     ///   ExtraBox  : chạm vào hộp khoá trên hàng hộp để mở ô đó; hộp đầu tiên vào ô là màu đang cần nhất.
     ///   Magnet    : hút ốc cùng màu (cả ốc bị che, cả ốc trong khay) vào hộp đang mở bên trái cho tới khi đầy.
-    ///   Broom     : quét hết ốc trong khay vào Giỏ ở góc phải (giỏ 7 ô, tự đổ ốc vào hộp cùng màu khi hộp mở).
+    ///   Broom     : quét hết ốc trong khay vào Hộp đồ nghề ở góc phải (7 ô, tự đổ ốc vào hộp cùng màu khi hộp mở).
     /// </summary>
     public class BoosterController : MonoBehaviour
     {
