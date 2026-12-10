@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d514f266c56854408912e5a58abdaa0, type: 3}
+  m_Name: UITheme
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.UITheme
+  primary: {r: 1, g: 0.6, b: 0.15, a: 1}
+  success: {r: 0.33, g: 0.78, b: 0.3, a: 1}
+  secondary: {r: 0.26, g: 0.55, b: 0.98, a: 1}
+  danger: {r: 0.94, g: 0.3, b: 0.32, a: 1}
+  neutral: {r: 0.62, g: 0.66, b: 0.76, a: 1}
+  card: {r: 1, g: 0.97, b: 0.9, a: 1}
+  cardInner: {r: 0.95, g: 0.89, b: 0.78, a: 1}
+  dim: {r: 0.08, g: 0.1, b: 0.18, a: 0.6}
+  shadow: {r: 0.1, g: 0.12, b: 0.22, a: 0.35}
+  textLight: {r: 1, g: 1, b: 1, a: 1}
+  textDark: {r: 0.16862746, g: 0.20784314, b: 0.3137255, a: 1}
+  textOutline: {r: 0.16862746, g: 0.20784314, b: 0.3137255, a: 1}
+  coin: {r: 1, g: 0.8, b: 0.15, a: 1}
+  badge: {r: 0.94, g: 0.25, b: 0.3, a: 1}
+  round: {fileID: 21300000, guid: 1a91e24f6b3b54842a526a12802c5d24, type: 3}
+  button: {fileID: 21300000, guid: a0b285c7249049346905ced64f512f7d, type: 3}
+  circle: {fileID: 21300000, guid: cf506f9f58be4424f9c114dfab4962a5, type: 3}
+  shadowSprite: {fileID: 21300000, guid: 13450039914cd4f48967a393af79ace7, type: 3}
+  font: {fileID: 11400000, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
+  fontPlain: {fileID: -2298662527325638057, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
+  fontOutline: {fileID: 2100000, guid: 30eba55714f309d4683d3d99aaacb749, type: 2}
