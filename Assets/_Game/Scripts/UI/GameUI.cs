@@ -68,8 +68,9 @@ namespace NutAway
         private IEnumerator ToastRoutine()
         {
             toast.alpha = 1f;
-            yield return new WaitForSeconds(1.2f);
-            for (float t = 0; t < 0.4f; t += Time.deltaTime)
+            // Dùng thời gian thực (unscaled): khi game tạm dừng (timeScale = 0) toast vẫn chạy và mờ đi bình thường.
+            yield return new WaitForSecondsRealtime(1.2f);
+            for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime)
             {
                 toast.alpha = 1f - t / 0.4f;
                 yield return null;
