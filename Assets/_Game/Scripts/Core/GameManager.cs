@@ -45,6 +45,7 @@ namespace NutAway
         [SerializeField] private string homeScene = "Home";
 
         public GameState State { get; private set; } = GameState.Playing;
+        private bool _revived;   // đã hồi sinh trong màn này chưa (ảnh hưởng số sao)
 
         /// <summary>Phát ra mỗi khi trạng thái thay đổi.</summary>
         public event Action<GameState> StateChanged;
@@ -143,8 +144,10 @@ namespace NutAway
             {
                 int reward = catalog.winReward + (router.MaxTrayUsed == 0 ? catalog.noTrayBonus : 0);
                 if (CurrentIndex >= 0) LevelProgress.Complete(CurrentIndex);   // mở khoá level sau
+                // Sao (chỉ để hiển thị, chưa lưu): thắng gọn 3 sao, phải hồi sinh mới qua thì 2 sao.
+                int stars = _revived ? 2 : 3;
+                ui.ShowWin(reward, stars);      // trước AddCoins: ô xu giữ số cũ chờ xu bay tới
                 Economy.AddCoins(reward);
-                ui.ShowWin(reward);
                 Sfx.Play(SfxType.Win);
                 Effects.Burst(puzzle.transform.position, Color.white, 80, 1.6f, multicolor: true);   // pháo giấy
             }
@@ -207,6 +210,7 @@ namespace NutAway
             string error = boosters.TryUse(BoosterType.ExtraSlot);
             if (error != null) { ui.ShowToast(error); return; }
             ui.HideLose();
+            _revived = true;
             SetState(GameState.Playing);
         }
     }

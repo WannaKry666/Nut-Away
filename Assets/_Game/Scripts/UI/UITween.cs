@@ -108,6 +108,9 @@ namespace NutAway
                   k => target.localScale = b * (1f + Mathf.Sin(k * Mathf.PI) * amount * (1f - k * 0.5f)), null);
         }
 
+        /// <summary>Object có đang bị tween scale không (ví dụ nút đang lún / bật lại).</summary>
+        public static bool IsScaling(Transform target) => running.ContainsKey((target.GetInstanceID(), Channel.Scale));
+
         /// <summary>Huỷ mọi tween đang chạy trên object (giữ nguyên giá trị hiện tại).</summary>
         public static void Kill(UnityEngine.Object target)
         {

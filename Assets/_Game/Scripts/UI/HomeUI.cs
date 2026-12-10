@@ -22,6 +22,11 @@ namespace NutAway
                 ? $"Chơi lại  Level {LevelProgress.LevelCount}"
                 : $"Chơi  Level {LevelProgress.CurrentIndex + 1}";
             Music.Ensure();
+
+            // Nút Chơi "thở" nhẹ để gây chú ý (thêm bằng code nên không phải sửa scene).
+            var playButton = playLabel.GetComponentInParent<UnityEngine.UI.Button>();
+            if (playButton != null && playButton.GetComponent<Breathe>() == null)
+                playButton.gameObject.AddComponent<Breathe>();
         }
 
         // ------- Nút Chơi gọi Play (nối trong Inspector), bản đồ gọi PlayLevel -------

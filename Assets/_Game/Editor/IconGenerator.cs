@@ -27,6 +27,17 @@ namespace NutAway.EditorTools
             Save("icon_gear", Gear);
             Save("icon_shop", Shop);
             Save("icon_coin", Coin);
+            Save("icon_star", Star);
+
+            // Gắn icon vào UITheme để code lúc chạy (màn thắng) lấy được qua UITheme.Current.
+            var theme = AssetDatabase.LoadAssetAtPath<UITheme>(ThemePath);
+            if (theme != null)
+            {
+                theme.coinIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_coin.png");
+                theme.star = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_star.png");
+                EditorUtility.SetDirty(theme);
+                AssetDatabase.SaveAssets();
+            }
             Debug.Log("Đã tạo icon trong " + Folder);
         }
 
@@ -106,6 +117,37 @@ namespace NutAway.EditorTools
             c = Layer(c, p, Hexagon(p, c0 + new Vector2(0f, 0.01f), 0.15f), light, outlineWidth: 0.02f);
             c = Layer(c, p, Circle(p, c0 + new Vector2(0f, 0.01f), 0.06f), darkGold, outlineWidth: 0f);
             return c;
+        }
+
+        /// <summary>
+        /// Ngôi sao vàng bo tròn đầu cánh, có viền và vệt sáng. Sao "chưa đạt" dùng cùng ảnh, tô xám bằng Image.color.
+        /// </summary>
+        private static Color Star(Vector2 p)
+        {
+            var gold = new Color32(0xFF, 0xC8, 0x3D, 0xFF);
+            var light = new Color32(0xFF, 0xE8, 0x8A, 0xFF);
+            var c0 = new Vector2(0.5f, 0.47f);
+            Color c = Color.clear;
+            c = Layer(c, p, Star5(p - c0, 0.36f, 0.5f) - 0.05f, gold, outlineWidth: 0.04f);
+            // Vệt sáng: ngôi sao nhỏ hơn lệch lên trên-trái, chỉ tô phần nằm trong sao lớn.
+            float inner = Mathf.Max(Star5(p - c0 - new Vector2(-0.03f, 0.04f), 0.2f, 0.5f) - 0.03f, Star5(p - c0, 0.36f, 0.5f) - 0.05f);
+            c = Layer(c, p, inner, light, outlineWidth: 0f);
+            return c;
+        }
+
+        /// <summary>Ngôi sao 5 cánh nhọn hướng lên (công thức SDF của Inigo Quilez). r = bán kính đỉnh, rf = độ "mập" cánh.</summary>
+        private static float Star5(Vector2 p, float r, float rf)
+        {
+            var k1 = new Vector2(0.809016994f, -0.587785252f);
+            var k2 = new Vector2(-k1.x, k1.y);
+            p.x = Mathf.Abs(p.x);
+            p -= 2f * Mathf.Max(Vector2.Dot(k1, p), 0f) * k1;
+            p -= 2f * Mathf.Max(Vector2.Dot(k2, p), 0f) * k2;
+            p.x = Mathf.Abs(p.x);
+            p.y -= r;
+            Vector2 ba = rf * new Vector2(-k1.y, k1.x) - new Vector2(0f, 1f);
+            float h = Mathf.Clamp(Vector2.Dot(p, ba) / Vector2.Dot(ba, ba), 0f, r);
+            return (p - ba * h).magnitude * Mathf.Sign(p.y * ba.x - p.x * ba.y);
         }
 
         // ------------------------------------------------------------------

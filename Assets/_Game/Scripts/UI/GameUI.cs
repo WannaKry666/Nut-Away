@@ -23,22 +23,30 @@ namespace NutAway
         [SerializeField] private GameObject dragHint;
 
         private Coroutine _toastRoutine;
+        private Vector2 _toastPos;   // vị trí gốc của toast (điểm dừng khi trượt lên)
 
         private void Awake()
         {
             winPanel.SetActive(false);
             losePanel.SetActive(false);
             toast.alpha = 0f;
+            _toastPos = ((RectTransform)toast.transform).anchoredPosition;
             if (dragHint != null) dragHint.SetActive(false);
         }
 
         public void SetLevel(int levelNumber) => levelText.text = $"Level {levelNumber}";
         public void SetTitle(string text) => levelText.text = text;
 
-        public void ShowWin(int reward)
+        /// <summary>
+        /// Hiện popup thắng kèm màn ăn mừng. Gọi TRƯỚC khi cộng xu, để ô xu kịp "giữ" con số cũ
+        /// tới khi đồng xu bay tới nơi rồi mới chạy số.
+        /// </summary>
+        public void ShowWin(int reward, int stars)
         {
             winRewardText.text = $"+{reward} xu";
             PopupAnimator.Show(winPanel);
+            CoinCounterUI.Hold(Settings.Vfx ? WinCelebration.FirstCoinArrival : 0.5f);
+            WinCelebration.Play(winPanel, stars, (RectTransform)winRewardText.transform);
         }
 
         /// <param name="reviveText">Chữ trên nút hồi sinh; null thì ẩn nút.</param>
@@ -67,6 +75,13 @@ namespace NutAway
 
         private IEnumerator ToastRoutine()
         {
+            // Trượt lên từ thấp hơn 40 đơn vị, vừa trượt vừa hiện rõ dần.
+            var rt = (RectTransform)toast.transform;
+            rt.anchoredPosition = _toastPos + new Vector2(0f, -40f);
+            toast.alpha = 0f;
+            UITween.Move(rt, _toastPos, 0.25f, Ease.OutBack);
+            UITween.Fade(toast, 1f, 0.15f);
+            yield return new WaitForSecondsRealtime(0.15f);
             toast.alpha = 1f;
             // Dùng thời gian thực (unscaled): khi game tạm dừng (timeScale = 0) toast vẫn chạy và mờ đi bình thường.
             yield return new WaitForSecondsRealtime(1.2f);

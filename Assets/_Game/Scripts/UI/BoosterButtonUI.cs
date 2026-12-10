@@ -17,6 +17,8 @@ namespace NutAway
         [SerializeField] private Image background;
         [SerializeField] private TMP_Text badge;
 
+        private int _lastCount = -1;
+
         private void OnEnable()
         {
             button.onClick.AddListener(OnClick);
@@ -47,6 +49,9 @@ namespace NutAway
         {
             int count = Economy.GetBoosters(type);
             badge.text = count > 0 ? count.ToString() : $"{controller.UnitPrice(type)} xu";
+            // Số lượng đổi (vừa dùng / vừa mua) thì badge giật nhẹ. _lastCount = -1 nghĩa là lần đầu, không giật.
+            if (_lastCount >= 0 && count != _lastCount) UITween.Punch(badge.transform.parent, 0.3f, 0.3f);
+            _lastCount = count;
             bool active = type == BoosterType.Hammer && controller.HammerArmed;
             // Màu lấy từ theme: xanh dương bình thường, cam khi Búa đang bật.
             background.color = active ? UITheme.Current.primary : UITheme.Current.secondary;

@@ -57,6 +57,10 @@ namespace NutAway
         [Tooltip("Bóng mềm, 9-slice")]
         public Sprite shadowSprite;
 
+        [Header("Icon (sinh bằng Tools/Nut Away/Tạo icon)")]
+        public Sprite coinIcon;
+        public Sprite star;
+
         [Header("Font (sinh bằng Tools/Nut Away/Tạo font UI)")]
         [Tooltip("Font tròn kiểu đồ chơi")]
         public TMP_FontAsset font;

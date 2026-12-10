@@ -20,6 +20,7 @@ MonoBehaviour:
   card: {r: 1, g: 0.97, b: 0.9, a: 1}
   cardInner: {r: 0.95, g: 0.89, b: 0.78, a: 1}
   dim: {r: 0.08, g: 0.1, b: 0.18, a: 0.6}
+  pill: {r: 0.1, g: 0.12, b: 0.22, a: 0.6}
   shadow: {r: 0.1, g: 0.12, b: 0.22, a: 0.35}
   textLight: {r: 1, g: 1, b: 1, a: 1}
   textDark: {r: 0.16862746, g: 0.20784314, b: 0.3137255, a: 1}
@@ -30,6 +31,8 @@ MonoBehaviour:
   button: {fileID: 21300000, guid: a0b285c7249049346905ced64f512f7d, type: 3}
   circle: {fileID: 21300000, guid: cf506f9f58be4424f9c114dfab4962a5, type: 3}
   shadowSprite: {fileID: 21300000, guid: 13450039914cd4f48967a393af79ace7, type: 3}
+  coinIcon: {fileID: 21300000, guid: 8a4f1e8ef0ebf0b4db6a9e49905e02dc, type: 3}
+  star: {fileID: 21300000, guid: 8acf133c20b169b4898cb99e5756edea, type: 3}
   font: {fileID: 11400000, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
   fontPlain: {fileID: -2298662527325638057, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
   fontOutline: {fileID: 2100000, guid: 30eba55714f309d4683d3d99aaacb749, type: 2}
