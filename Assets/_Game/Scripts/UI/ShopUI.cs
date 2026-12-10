@@ -72,14 +72,14 @@ namespace NutAway
 
         public void Open()
         {
-            panel.SetActive(true);
+            PopupAnimator.Show(panel);   // bật panel ngay, hiệu ứng chạy sau
             ShowTab(_tab);
             if (inGame) GameManager.SetPaused(true);
         }
 
         public void Close()
         {
-            panel.SetActive(false);
+            PopupAnimator.Hide(panel);
             if (inGame) GameManager.SetPaused(false);
         }
 
@@ -130,7 +130,9 @@ namespace NutAway
         private static void PaintTab(Button tab, bool active)
         {
             tab.image.color = active ? UITheme.Current.primary : UITheme.Current.neutral;
-            tab.transform.localScale = Vector3.one * (active ? 1.08f : 1f);
+            // Dùng tween (không gán thẳng): tween mới huỷ hiệu ứng "bật lại" của ButtonPress đang chạy trên nút,
+            // nếu gán thẳng thì ButtonPress sẽ kéo scale về giá trị cũ ngay sau đó.
+            UITween.Scale(tab.transform, Vector3.one * (active ? 1.08f : 1f), 0.2f, Ease.OutBack);
         }
 
         private void RefreshAll()

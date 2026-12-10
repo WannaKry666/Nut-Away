@@ -185,6 +185,7 @@ namespace NutAway.EditorTools
                     float mult = Mathf.Max(1f, ButtonBorderY / (bh * 0.85f));
                     SetImage(img, theme.button, UIStyleTag.ButtonColor(role, theme), mult);
                     SetButtonColors(t.GetComponent<Button>());
+                    if (t.GetComponent<ButtonPress>() == null) t.gameObject.AddComponent<ButtonPress>();
                     LiftLabel(t, ButtonDepth / mult);
                     break;
             }

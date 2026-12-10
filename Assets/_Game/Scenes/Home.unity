@@ -528,6 +528,7 @@ GameObject:
   - component: {fileID: 755594092}
   - component: {fileID: 755594094}
   - component: {fileID: 755594097}
+  - component: {fileID: 755594098}
   m_Layer: 5
   m_Name: SettingsButton
   m_TagString: Untagged
@@ -662,6 +663,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 6
+--- !u!114 &755594098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 755594091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1001 &891659553
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1066,6 +1080,7 @@ GameObject:
   - component: {fileID: 951724956}
   - component: {fileID: 951724955}
   - component: {fileID: 951724959}
+  - component: {fileID: 951724960}
   m_Layer: 5
   m_Name: ShopIconButton
   m_TagString: Untagged
@@ -1200,6 +1215,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 6
+--- !u!114 &951724960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 951724953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1001 &994809930
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1474,6 +1502,7 @@ GameObject:
   - component: {fileID: 1220068573}
   - component: {fileID: 1220068572}
   - component: {fileID: 1220068576}
+  - component: {fileID: 1220068577}
   m_Layer: 0
   m_Name: PlayButton
   m_TagString: Untagged
@@ -1620,6 +1649,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 4
+--- !u!114 &1220068577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1220068570}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &1344630416
 GameObject:
   m_ObjectHideFlags: 0

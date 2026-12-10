@@ -38,7 +38,7 @@ namespace NutAway
         public void ShowWin(int reward)
         {
             winRewardText.text = $"+{reward} xu";
-            winPanel.SetActive(true);
+            PopupAnimator.Show(winPanel);
         }
 
         /// <param name="reviveText">Chữ trên nút hồi sinh; null thì ẩn nút.</param>
@@ -46,10 +46,10 @@ namespace NutAway
         {
             reviveButton.gameObject.SetActive(reviveText != null);
             if (reviveText != null) reviveLabel.text = reviveText;
-            losePanel.SetActive(true);
+            PopupAnimator.Show(losePanel);
         }
 
-        public void HideLose() => losePanel.SetActive(false);
+        public void HideLose() => PopupAnimator.Hide(losePanel);
 
         /// <summary>Gợi ý "kéo để xoay" ở level đầu.</summary>
         public void ShowDragHint(bool show)

@@ -66,13 +66,13 @@ namespace NutAway
         public void Open()
         {
             Refresh();
-            panel.SetActive(true);
+            PopupAnimator.Show(panel);
             if (inGame) GameManager.SetPaused(true);
         }
 
         public void Close()
         {
-            panel.SetActive(false);
+            PopupAnimator.Hide(panel);
             if (inGame) GameManager.SetPaused(false);
         }
 

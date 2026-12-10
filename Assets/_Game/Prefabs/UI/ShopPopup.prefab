@@ -701,6 +701,7 @@ GameObject:
   - component: {fileID: 3339793037581682312}
   - component: {fileID: 2451436243798650969}
   - component: {fileID: 4511849602500254832}
+  - component: {fileID: 387447353742323384}
   m_Layer: 0
   m_Name: TabBooster
   m_TagString: Untagged
@@ -835,6 +836,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 8
+--- !u!114 &387447353742323384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3293095258887457615}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &3555453528517633192
 GameObject:
   m_ObjectHideFlags: 0
@@ -924,6 +938,7 @@ GameObject:
   - component: {fileID: 3920395479696703989}
   - component: {fileID: 197468171552387440}
   - component: {fileID: 740798947528788301}
+  - component: {fileID: 5808985192797690898}
   m_Layer: 0
   m_Name: CloseButton
   m_TagString: Untagged
@@ -1058,6 +1073,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 7
+--- !u!114 &5808985192797690898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4260846660126657299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &4854710189498130445
 GameObject:
   m_ObjectHideFlags: 0
@@ -1568,6 +1596,7 @@ GameObject:
   - component: {fileID: 3529755914310708344}
   - component: {fileID: 2531464045383415673}
   - component: {fileID: 1246176901323616591}
+  - component: {fileID: 9012688322685961915}
   m_Layer: 0
   m_Name: TabSkin
   m_TagString: Untagged
@@ -1702,6 +1731,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 8
+--- !u!114 &9012688322685961915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5967353024790322210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &6822538225050482988
 GameObject:
   m_ObjectHideFlags: 0

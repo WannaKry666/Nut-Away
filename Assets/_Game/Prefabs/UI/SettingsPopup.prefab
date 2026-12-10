@@ -168,6 +168,7 @@ GameObject:
   - component: {fileID: 9142656059867130707}
   - component: {fileID: 5685237839711895311}
   - component: {fileID: 6229553526048820677}
+  - component: {fileID: 2882691248819342037}
   m_Layer: 5
   m_Name: Toggle
   m_TagString: Untagged
@@ -302,6 +303,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 5
+--- !u!114 &2882691248819342037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 399547410705508551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &917446555171877716
 GameObject:
   m_ObjectHideFlags: 0
@@ -676,6 +690,7 @@ GameObject:
   - component: {fileID: 4874167786231001880}
   - component: {fileID: 4711949729298686343}
   - component: {fileID: 2812027494570781994}
+  - component: {fileID: 4817229916685652026}
   m_Layer: 5
   m_Name: HomeButton
   m_TagString: Untagged
@@ -810,6 +825,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 4
+--- !u!114 &4817229916685652026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2285646135721041735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &2309731708721344153
 GameObject:
   m_ObjectHideFlags: 0
@@ -824,6 +852,7 @@ GameObject:
   - component: {fileID: 1804861588500306975}
   - component: {fileID: 3555943323466450468}
   - component: {fileID: 3913087580697623763}
+  - component: {fileID: 4585254574308406291}
   m_Layer: 5
   m_Name: Toggle
   m_TagString: Untagged
@@ -958,6 +987,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 5
+--- !u!114 &4585254574308406291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2309731708721344153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &2574364462732074339
 GameObject:
   m_ObjectHideFlags: 0
@@ -1123,6 +1165,7 @@ GameObject:
   - component: {fileID: 2285742592012115231}
   - component: {fileID: 2240380153568988297}
   - component: {fileID: 874305049220085470}
+  - component: {fileID: 1009844593937632983}
   m_Layer: 5
   m_Name: Toggle
   m_TagString: Untagged
@@ -1257,6 +1300,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 5
+--- !u!114 &1009844593937632983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3041841203644215074}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &3280273957241372117
 GameObject:
   m_ObjectHideFlags: 0
@@ -1986,6 +2042,7 @@ GameObject:
   - component: {fileID: 7946577178620621863}
   - component: {fileID: 2404853168287978638}
   - component: {fileID: 4543720063366697240}
+  - component: {fileID: 5292132883342419934}
   m_Layer: 5
   m_Name: Toggle
   m_TagString: Untagged
@@ -2120,6 +2177,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 5
+--- !u!114 &5292132883342419934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4969087217038474788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &5150459539598175988
 GameObject:
   m_ObjectHideFlags: 0
@@ -2911,6 +2981,7 @@ GameObject:
   - component: {fileID: 5848860398840426724}
   - component: {fileID: 1676978446471829936}
   - component: {fileID: 9214981456804802212}
+  - component: {fileID: 3391283581472582761}
   m_Layer: 5
   m_Name: CloseButton
   m_TagString: Untagged
@@ -3065,6 +3136,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 7
+--- !u!114 &3391283581472582761
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8095227248807466503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &8392636847998970485
 GameObject:
   m_ObjectHideFlags: 0
@@ -3079,6 +3163,7 @@ GameObject:
   - component: {fileID: 2456968212073757029}
   - component: {fileID: 4000231273755877097}
   - component: {fileID: 6836936460024058176}
+  - component: {fileID: 3009801492987843443}
   m_Layer: 5
   m_Name: RestartButton
   m_TagString: Untagged
@@ -3213,6 +3298,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.UIStyleTag
   role: 6
+--- !u!114 &3009801492987843443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8392636847998970485}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d815415e2373641b64837d874114f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ButtonPress
+  pressedScale: 0.92
 --- !u!1 &8784813883794249513
 GameObject:
   m_ObjectHideFlags: 0
