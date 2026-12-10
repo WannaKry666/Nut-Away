@@ -76,11 +76,12 @@ namespace NutAway.EditorTools
                 if (layer == null) return $"{head} | LỖI: có ốc không bao giờ tháo được — {DescribeStuck(g, level)}";
                 int covered = layer.Count(l => l > 0);
                 int depth = layer.Max();
+                int hiddenN = HiddenScrews(level).Count;   // ốc nằm hẳn dưới mảnh khác
                 if (shapeOnly)
                 {
                     var shapes = level.pieces.GroupBy(pd => pd.shape).Select(gr => $"{gr.Key}×{gr.Count()}");
                     return $"{head} | {level.pieces.Count} mảnh (tỉa {pruned}) | {n} ốc | ghim ≥2 mảnh: {multi} | " +
-                           $"bị che lúc đầu {covered}/{n} | độ sâu {depth} | {string.Join(" ", shapes)} | HÌNH OK";
+                           $"bị che lúc đầu {covered}/{n} | ẩn {hiddenN} | độ sâu {depth} | {string.Join(" ", shapes)} | HÌNH OK";
                 }
 
                 // --- Gán màu + thứ tự hộp: dựng theo lời giải rồi vá đường tắt (LevelDesigner) ---
@@ -138,7 +139,7 @@ namespace NutAway.EditorTools
                 var asset = SaveLevel(spec.number, level, db);
                 string how = designed != null ? $"theo lời giải, {designed.steps} bước vá" : "cách cũ";
                 return $"{head} | {level.pieces.Count} (tỉa {pruned} dầm) | {n} | {multi} | {bestColors.Distinct().Count()} | {bestOrder.Count} | " +
-                       $"{covered}/{n} ({100 * covered / n}%) | {depth} | {m.minTray}{(m.certain ? "" : "?")} ({spec.tray}) | " +
+                       $"{covered}/{n} ({100 * covered / n}%) | ẩn {hiddenN} | {depth} | {m.minTray}{(m.certain ? "" : "?")} ({spec.tray}) | " +
                        $"{(m.greedyWon ? m.greedyTray.ToString() : "thua")} | {m.greedyLoss:P0} | " +
                        (m.minTray == spec.tray && m.certain ? "OK" : "lệch mục tiêu") + $" ({how}) → {asset}";
             }

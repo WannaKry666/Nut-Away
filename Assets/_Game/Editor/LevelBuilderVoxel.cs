@@ -57,13 +57,27 @@ namespace NutAway.EditorTools
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Tỉ lệ ốc ẩn tối đa (ốc nằm hẳn dưới mảnh khác, chỉ thấy khi nhìn xuyên) của màn <paramref name="number"/>:
+        /// màn dễ (khay mục tiêu 0) không có; từ màn khó đầu tiên tăng đều 20% → 40% ở màn cuối.
+        /// </summary>
+        private static float HiddenRatioFor(int number)
+        {
+            if (VoxelSpecs[number - 1].tray == 0) return 0f;
+            int first = Array.FindIndex(VoxelSpecs, s => s.tray > 0) + 1;   // màn đầu tiên có ốc ẩn (hiện là 4)
+            int last = VoxelSpecs.Length;
+            float t = last > first ? (number - first) / (float)(last - first) : 1f;
+            return Mathf.Lerp(0.2f, 0.4f, t);
+        }
+
         private static string BuildVoxel(int number, LevelDatabase db, Piece piecePrefab, Screw screwPrefab, bool shapeOnly)
         {
             var model = VoxelLibrary.Get(number);
             var spec = VoxelSpecs[number - 1];
             string head = $"{number:00} | {model.name}";
 
-            var level = AutoScrews(model.ToPieces(), spec.screws, number * 977, piecePrefab, screwPrefab, out string error, out int attempt);
+            float hiddenRatio = HiddenRatioFor(number);
+            var level = AutoScrews(model.ToPieces(), spec.screws, number * 977, piecePrefab, screwPrefab, out string error, out int attempt, hiddenRatio: hiddenRatio);
             if (level == null) return $"{head} | LỖI ĐẶT ỐC: {error}";
             return FinishLevel(head + $" (lần đặt ốc {attempt})", number, spec.colors, spec.tray, level, db, piecePrefab, screwPrefab, shapeOnly);
         }
@@ -76,14 +90,14 @@ namespace NutAway.EditorTools
         /// Dùng chung cho builder 20 màn và nút "Tự đặt ốc" của Level Editor.
         /// </summary>
         internal static LevelData AutoScrews(List<PieceData> basePieces, int target, int seedBase, Piece piecePrefab, Screw screwPrefab,
-                                             out string error, out int attemptUsed, int attempts = 40)
+                                             out string error, out int attemptUsed, int attempts = 40, float hiddenRatio = 0f)
         {
             error = "";
             attemptUsed = 0;
             for (int attempt = 0; attempt < attempts; attempt++)
             {
                 var rng = new System.Random(seedBase + attempt * 31);
-                var pieces = PlaceScrews(basePieces.Select(ClonePiece).ToList(), target, rng, out error);
+                var pieces = PlaceScrews(basePieces.Select(ClonePiece).ToList(), target, rng, hiddenRatio, out error);
                 if (pieces == null) continue;
 
                 var level = ScriptableObject.CreateInstance<LevelData>();
@@ -96,7 +110,7 @@ namespace NutAway.EditorTools
                 var g = LevelAnalysis.Analyze(level, piecePrefab, screwPrefab);
                 var weak = Enumerable.Range(0, pieces.Count).Where(p => g.pieceScrews[p] < 2).ToList();
                 var layer = PeelLayers(g);
-                var self = SelfCoveredScrews(g, level);
+                var self = SelfCoveredScrews(g, level) ?? HiddenNotBlocked(g, level);
                 if (weak.Count > 0 || layer == null || self != null)
                 {
                     error = weak.Count > 0 ? "mảnh < 2 ốc giữ: " + string.Join(", ", weak.Select(p => pieces[p].name))
@@ -128,6 +142,7 @@ namespace NutAway.EditorTools
             public Vector3Int cell, n;
             public Vector3 surface;          // tâm mặt ô (toạ độ mô hình, đơn vị thế giới)
             public HashSet<int> blockers;    // các mảnh nằm trên đường rút ốc (theo cột ô phía trước mặt)
+            public bool hidden;              // mặt bị mảnh khác đè sát: ốc ẩn hẳn, chỉ thấy khi nhìn xuyên
         }
 
         private static readonly Vector3Int[] Dirs6 =
@@ -144,7 +159,7 @@ namespace NutAway.EditorTools
         ///    (khối cầu bán kính 0.18) chỉ quét đúng cột ô phía trước, nên tính chặn theo lưới ô là đủ.
         /// Trả về null nếu không đặt được (báo lý do qua <paramref name="error"/>).
         /// </summary>
-        private static List<PieceData> PlaceScrews(List<PieceData> pieces, int target, System.Random rng, out string error)
+        private static List<PieceData> PlaceScrews(List<PieceData> pieces, int target, System.Random rng, float hiddenRatio, out string error)
         {
             error = "";
             int P = pieces.Count;
@@ -167,8 +182,17 @@ namespace NutAway.EditorTools
                 foreach (var c in pieces[p].cells)
                     foreach (var n in Dirs6)
                     {
-                        if (occ.ContainsKey(c + n)) continue;   // mặt sát ô khác: không lộ ra
                         var blockers = new HashSet<int>();
+                        bool hidden = false;
+                        if (occ.TryGetValue(c + n, out int top))
+                        {
+                            // Mặt sát ô của chính mảnh: mặt bên trong, không đặt được.
+                            // Mặt bị mảnh KHÁC đè sát: "ốc ẩn" — chỉ thấy khi nhìn xuyên, tháo được khi mảnh đè đã lủng lẳng/rơi.
+                            // Mảnh đè là lõi thì không bao giờ rơi → bỏ.
+                            if (hiddenRatio <= 0f || top == p || pieces[top].isCore) continue;
+                            hidden = true;
+                            blockers.Add(top);
+                        }
                         bool selfCovered = false;
                         for (int k = 2; k <= reach; k++)
                             if (occ.TryGetValue(c + n * k, out int q))
@@ -178,7 +202,7 @@ namespace NutAway.EditorTools
                         // Phần khác của chính mảnh nằm trước mặt (vd. gai trước che gai sau): người chơi thấy rõ ốc bị che
                         // nhưng chỉ rút được khi mảnh đã lủng lẳng → khó hiểu, nên không đặt ốc ở đây.
                         if (selfCovered) continue;
-                        cands[p].Add(new Cand { piece = p, cell = c, n = n, surface = ((Vector3)c + (Vector3)n * 0.5f) * cs, blockers = blockers });
+                        cands[p].Add(new Cand { piece = p, cell = c, n = n, surface = ((Vector3)c + (Vector3)n * 0.5f) * cs, blockers = blockers, hidden = hidden });
                     }
             }
 
@@ -196,7 +220,7 @@ namespace NutAway.EditorTools
                 for (int i = 0; i < P && bad < 0; i++)
                 {
                     var before = new HashSet<int>(order.Take(i));
-                    if (cands[order[i]].Count(c => c.blockers.All(before.Contains)) < 2) bad = i;
+                    if (cands[order[i]].Count(c => !c.hidden && c.blockers.All(before.Contains)) < 2) bad = i;   // không trông vào ốc ẩn (có giới hạn số lượng)
                 }
                 if (bad < 0) break;
                 if (iter > P * P)
@@ -230,6 +254,9 @@ namespace NutAway.EditorTools
 
             // --- Chọn chỗ đặt ---
             var chosen = new List<Cand>();
+            // Ốc ẩn tối đa: hiddenRatio × tổng số ốc (vd. 20%), để người chơi không phải đoán quá nhiều.
+            int maxHidden = Mathf.FloorToInt(target * hiddenRatio), hiddenCount = 0;
+            bool HiddenOk(Cand c) => !c.hidden || hiddenCount < maxHidden;
             bool Fits(Cand c)
             {
                 foreach (var o in chosen)
@@ -254,7 +281,8 @@ namespace NutAway.EditorTools
                 // Ưu tiên chỗ bị che (có chiều sâu), rồi ngẫu nhiên.
                 var ranked = Pool(p).OrderByDescending(c => c.blockers.Count > 0 ? 1 : 0).ThenBy(_ => rng.Next()).ToList();
                 // Không lấy toàn chỗ bị che: mảnh còn cần ốc tháo được sớm cho nhịp chơi đều. Xen kẽ che / không che.
-                var covered = ranked.Where(c => c.blockers.Count > 0).ToList();
+                // Trong nhóm bị che: ưu tiên ốc ẩn (đè sát) để số ốc ẩn sát mức trần hiddenRatio.
+                var covered = ranked.Where(c => c.blockers.Count > 0).OrderByDescending(c => c.hidden ? 1 : 0).ToList();
                 var open = ranked.Where(c => c.blockers.Count == 0).ToList();
                 var mixed = new List<Cand>();
                 for (int i = 0; i < Mathf.Max(covered.Count, open.Count); i++)
@@ -265,8 +293,8 @@ namespace NutAway.EditorTools
                 foreach (var c in mixed)
                 {
                     if (perPiece[p].Count >= quota[p]) break;
-                    if (!Fits(c)) continue;
-                    chosen.Add(c);
+                    if (!Fits(c) || !HiddenOk(c)) continue;
+                    chosen.Add(c); if (c.hidden) hiddenCount++;
                     perPiece[p].Add(c);
                 }
                 if (perPiece[p].Count < 2) { error = $"{pieces[p].name} chỉ đặt được {perPiece[p].Count} ốc"; return null; }
@@ -278,15 +306,15 @@ namespace NutAway.EditorTools
                 bool added = false;
                 foreach (int p in Enumerable.Range(0, P).OrderBy(_ => rng.Next()))
                 {
-                    var c = Pool(p).FirstOrDefault(x => !chosen.Contains(x) && Fits(x));
+                    var c = Pool(p).FirstOrDefault(x => !chosen.Contains(x) && Fits(x) && HiddenOk(x));
                     if (c == null) continue;
-                    chosen.Add(c); perPiece[p].Add(c); added = true; break;
+                    chosen.Add(c); perPiece[p].Add(c); if (c.hidden) hiddenCount++; added = true; break;
                 }
                 if (added) continue;
                 int r = Enumerable.Range(0, P).FirstOrDefault(p => perPiece[p].Count > 2);
                 if (perPiece[r].Count <= 2) break;
                 var drop = perPiece[r][perPiece[r].Count - 1];
-                perPiece[r].Remove(drop); chosen.Remove(drop);
+                perPiece[r].Remove(drop); chosen.Remove(drop); if (drop.hidden) hiddenCount--;
             }
             if (chosen.Count % PuzzleObject.BoxCapacity != 0) { error = $"không cân được tổng số ốc ({chosen.Count})"; return null; }
 
@@ -298,6 +326,42 @@ namespace NutAway.EditorTools
                     pieces[p].screws.Add(new ScrewData { localPosition = c.surface - n * Screw.SurfaceDepth, localDirection = n, color = ScrewColor.Red });
                 }
             return pieces;
+        }
+
+        /// <summary>
+        /// Các ốc ẩn của màn voxel: mặt ô chứa ốc bị một ô của mảnh KHÁC đè sát.
+        /// Trả về (chỉ số ốc theo thứ tự mảnh → ốc, giống LevelAnalysis; mảnh đè).
+        /// </summary>
+        internal static List<(int screw, int cover)> HiddenScrews(LevelData level)
+        {
+            var result = new List<(int, int)>();
+            var occ = new Dictionary<Vector3Int, int>();
+            for (int p = 0; p < level.pieces.Count; p++)
+                if (level.pieces[p].shape == PieceShape.Voxel && level.pieces[p].cells != null)
+                    foreach (var c in level.pieces[p].cells) occ[c] = p;
+            float cs = Piece.CellSize;
+            int s = 0;
+            for (int p = 0; p < level.pieces.Count; p++)
+                foreach (var sd in level.pieces[p].screws)
+                {
+                    int index = s++;
+                    if (level.pieces[p].shape != PieceShape.Voxel) continue;
+                    Vector3 n = sd.localDirection.normalized;
+                    Vector3 surface = sd.localPosition + n * Screw.SurfaceDepth;
+                    var cell = Vector3Int.RoundToInt(surface / cs - n * 0.5f);
+                    var nn = Vector3Int.RoundToInt(n);
+                    if (occ.TryGetValue(cell + nn, out int q) && q != p) result.Add((index, q));
+                }
+            return result;
+        }
+
+        /// <summary>An toàn: mọi ốc ẩn phải được luật game (SphereCast) tính là bị mảnh đè chặn. null = ổn.</summary>
+        private static string HiddenNotBlocked(LevelAnalysis.Graph g, LevelData level)
+        {
+            foreach (var (s, cover) in HiddenScrews(level))
+                if (!g.blockers[s].Contains(cover))
+                    return $"ốc ẩn dưới {level.pieces[cover].name} không bị tính là chặn";
+            return null;
         }
     }
 }

@@ -21,15 +21,15 @@ MonoBehaviour:
     color: {r: 0.627451, g: 0.38431373, b: 0.1764706, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: 0.5, y: -0.15, z: 0.5}
-      localDirection: {x: 0, y: -1, z: 0}
-      color: 2
-    - localPosition: {x: 0, y: -0.15, z: 0}
-      localDirection: {x: 0, y: -1, z: 0}
-      color: 3
-    - localPosition: {x: -0.5, y: 0, z: 0.65}
-      localDirection: {x: 0, y: 0, z: 1}
-      color: 1
+    - localPosition: {x: 0, y: 0.65, z: 0}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 5
+    - localPosition: {x: 0, y: 0.5, z: -0.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 5
+    - localPosition: {x: -0.5, y: 0.65, z: 0.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 0
     cells:
     - {x: -1, y: 0, z: -1}
     - {x: 0, y: 0, z: -1}
@@ -57,21 +57,21 @@ MonoBehaviour:
     color: {r: 0.36078432, g: 0.7882353, b: 0.2901961, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: -1.5, y: 1.65, z: 0}
-      localDirection: {x: 0, y: 1, z: 0}
-      color: 3
-    - localPosition: {x: 0.5, y: 0.85, z: -1}
-      localDirection: {x: 0, y: -1, z: 0}
-      color: 3
     - localPosition: {x: 1.5, y: 1.65, z: 0}
       localDirection: {x: 0, y: 1, z: 0}
-      color: 2
-    - localPosition: {x: 1.5, y: 1.5, z: 1.65}
-      localDirection: {x: 0, y: 0, z: 1}
-      color: 1
-    - localPosition: {x: 1.5, y: 0.85, z: -1}
-      localDirection: {x: 0, y: -1, z: 0}
-      color: 2
+      color: 4
+    - localPosition: {x: -1.5, y: 1.65, z: 1}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 0
+    - localPosition: {x: 1.65, y: 1, z: 0.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 4
+    - localPosition: {x: -1.5, y: 1.65, z: 0}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 5
+    - localPosition: {x: 0, y: 1.65, z: 1.5}
+      localDirection: {x: 0, y: 1, z: 0}
+      color: 6
     cells:
     - {x: -3, y: 2, z: -3}
     - {x: -2, y: 2, z: -3}
@@ -179,12 +179,12 @@ MonoBehaviour:
     color: {r: 0.18039216, g: 0.54509807, b: 0.24313726, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: -1, y: 2.65, z: 1}
-      localDirection: {x: 0, y: 1, z: 0}
-      color: 7
-    - localPosition: {x: 0.5, y: 2.65, z: -1}
-      localDirection: {x: 0, y: 1, z: 0}
-      color: 2
+    - localPosition: {x: 1, y: 2, z: 1.15}
+      localDirection: {x: 0, y: 0, z: 1}
+      color: 0
+    - localPosition: {x: 1.15, y: 2, z: -0.5}
+      localDirection: {x: 1, y: 0, z: 0}
+      color: 0
     cells:
     - {x: -2, y: 4, z: -2}
     - {x: -1, y: 4, z: -2}
@@ -244,12 +244,12 @@ MonoBehaviour:
     color: {r: 0.36078432, g: 0.7882353, b: 0.2901961, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: -0.65, y: 3.5, z: 0}
-      localDirection: {x: -1, y: 0, z: 0}
-      color: 1
-    - localPosition: {x: 0.5, y: 3, z: 0.65}
+    - localPosition: {x: 0.5, y: 3.5, z: -0.65}
+      localDirection: {x: 0, y: 0, z: -1}
+      color: 4
+    - localPosition: {x: 0, y: 3, z: 0.65}
       localDirection: {x: 0, y: 0, z: 1}
-      color: 7
+      color: 5
     cells:
     - {x: -1, y: 6, z: -1}
     - {x: 0, y: 6, z: -1}
@@ -277,12 +277,12 @@ MonoBehaviour:
     color: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
     isCore: 0
     screws:
-    - localPosition: {x: 0, y: 4, z: 0.15}
+    - localPosition: {x: 0, y: 3.85, z: 0}
+      localDirection: {x: 0, y: -1, z: 0}
+      color: 5
+    - localPosition: {x: 0.5, y: 4, z: 0.15}
       localDirection: {x: 0, y: 0, z: 1}
-      color: 2
-    - localPosition: {x: 0, y: 4, z: -0.15}
-      localDirection: {x: 0, y: 0, z: -1}
-      color: 2
+      color: 6
     cells:
     - {x: -1, y: 8, z: 0}
     - {x: 0, y: 8, z: 0}
@@ -297,10 +297,10 @@ MonoBehaviour:
     screws:
     - localPosition: {x: -1.5, y: 2.5, z: -0.65}
       localDirection: {x: 0, y: 0, z: -1}
-      color: 1
+      color: 6
     - localPosition: {x: -1.5, y: 2.5, z: 0.15}
       localDirection: {x: 0, y: 0, z: 1}
-      color: 7
+      color: 5
     cells:
     - {x: -3, y: 5, z: -1}
     - {x: -3, y: 5, z: 0}
@@ -314,12 +314,12 @@ MonoBehaviour:
     screws:
     - localPosition: {x: 1.5, y: 2.65, z: -0.5}
       localDirection: {x: 0, y: 1, z: 0}
-      color: 1
+      color: 0
     - localPosition: {x: 1.65, y: 2.5, z: 0}
       localDirection: {x: 1, y: 0, z: 0}
-      color: 1
+      color: 0
     cells:
     - {x: 3, y: 5, z: -1}
     - {x: 3, y: 5, z: 0}
-  boxOrder: 030000000200000002000000010000000700000001000000
-  solution: 00000000010000000400000007000000090000000c0000000d0000000e000000030000000200000006000000080000000b0000000f0000000a000000100000000500000011000000
+  boxOrder: 050000000500000006000000000000000000000004000000
+  solution: 010000000b0000000c000000070000000d0000000e000000040000000600000008000000090000000f0000001000000011000000030000000000000002000000050000000a000000

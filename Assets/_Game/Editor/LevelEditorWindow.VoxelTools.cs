@@ -20,6 +20,7 @@ namespace NutAway.EditorTools
         [SerializeField] private VoxelTool _voxelTool = VoxelTool.Edit;
         [SerializeField] private int _modelIndex = 2;        // mặc định: Gà con (mô hình số 3)
         [SerializeField] private int _autoScrewCount;        // 0 = tự chọn theo số mảnh
+        [SerializeField] private int _autoHiddenPercent = 20; // % ốc tối đa nằm hẳn dưới mảnh khác (ốc ẩn)
         private readonly HashSet<Vector3Int> _selCells = new HashSet<Vector3Int>();
         private Piece _selPiece;
         private static string[] _modelNames;
@@ -435,6 +436,8 @@ namespace NutAway.EditorTools
                 if (GUILayout.Button(new GUIContent("Tự đặt ốc", "Chỉ cho màn toàn mảnh Voxel: đặt ốc sao cho mảnh nào cũng ≥2 ốc giữ, có ốc bị che và luôn tháo được"), GUILayout.Width(80)))
                 { AutoPlaceScrews(); GUIUtility.ExitGUI(); }
             }
+            _autoHiddenPercent = EditorGUILayout.IntSlider(new GUIContent("Ốc ẩn tối đa (%)",
+                "Ốc đặt trên mặt bị mảnh khác đè sát: người chơi chỉ thấy khi nhấn giữ để nhìn xuyên. 0 = không có (màn dễ)."), _autoHiddenPercent, 0, 40);
         }
 
         internal void AutoPlaceScrews(bool ask = true)
@@ -453,7 +456,7 @@ namespace NutAway.EditorTools
             {
                 EditorUtility.DisplayProgressBar("Tự đặt ốc", $"Đang thử đặt {target} ốc...", 0.5f);
                 level = LevelBuilder.AutoScrews(common, target, System.Environment.TickCount & 0xFFFF, loader.PiecePrefab, loader.ScrewPrefab,
-                                                out err, out int attempt);
+                                                out err, out int attempt, hiddenRatio: _autoHiddenPercent / 100f);
                 if (level == null)
                 {
                     SetReport("Không đặt được ốc: " + err + "\nGợi ý: mảnh cần ít nhất 2 mặt lộ ra; chừa khe 1 ô giữa các mảnh để có ốc bị che; thử đổi số ốc.",
@@ -462,7 +465,7 @@ namespace NutAway.EditorTools
                 }
                 int n = level.ScrewCount;
                 ReplaceScenePieces(level.pieces, "Tự đặt ốc");
-                SetReport($"Đã đặt {n} ốc (lần thử {attempt}). Ốc đang cùng màu đỏ: bấm \"Tự tô màu + thứ tự hộp\" ở mục Hộp.", MessageType.Info);
+                SetReport($"Đã đặt {n} ốc (lần thử {attempt}, ẩn {LevelBuilder.HiddenScrews(level).Count}). Ốc đang cùng màu đỏ: bấm \"Tự tô màu + thứ tự hộp\" ở mục Hộp.", MessageType.Info);
             }
             finally
             {

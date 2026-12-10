@@ -493,10 +493,10 @@ namespace NutAway.EditorTools
                 EditorGUILayout.HelpBox(
                     "Click lên mặt mảnh trong Scene view để đặt ốc; ốc tự dựng vuông góc với mặt.\n" +
                     "Vòng xanh = đặt được, vòng đỏ = không (có ghi lý do). Vạch thẳng là đường rút ốc: đỏ nghĩa là đang bị mảnh khác chặn.\n" +
-                    "Shift + Click lên ốc để xoá. Alt + kéo để xoay góc nhìn.\n" +
+                    "Shift + Click lên ốc để xoá. Ctrl + Click: xuyên qua mảnh trên cùng để đặt ốc ẩn bên dưới (chỉ thấy khi nhìn xuyên). Alt + kéo để xoay góc nhìn.\n" +
                     $"Ốc cách nhau ≥ {MinScrewSpacing} và nằm trọn trong mặt mảnh (đặt sát mép sẽ tự lùi vào).",
                     MessageType.None);
-            bool show = EditorGUILayout.Toggle("Đánh dấu ốc bị che", _showBlocked);
+            bool show = EditorGUILayout.Toggle(new GUIContent("Đánh dấu ốc bị che", "X đỏ = bị che (có khe); vòng tím = ốc ẩn bị mảnh khác đè sát"), _showBlocked);
             if (show != _showBlocked) { _showBlocked = show; SceneView.RepaintAll(); }
             bool holds = EditorGUILayout.Toggle(new GUIContent("Hiện số ốc giữ mỗi mảnh",
                 "Ốc giữ = ốc nằm trên mảnh + ốc của mảnh khác xuyên qua (thân ốc xuyên hết mảnh dày ≤ " + Screw.MaxPierceThickness + " rồi thò ra " + Screw.ShaftBeyond +
@@ -855,7 +855,7 @@ namespace NutAway.EditorTools
                 SceneView.RepaintAll();
                 string diff = m.minTray <= 0 ? "Dễ" : m.minTray == 1 ? "Vừa" : m.minTray == 2 ? "Khó" : "Rất khó";
                 SetReport($"Giải được → độ khó: {diff}.\n{m.Summary()}\n" +
-                          $"Ốc bị che lúc đầu: {blocked}/{g.ScrewCount}. Số hộp: {temp.boxOrder.Count}. ({m.ms / 1000:0.0}s)", MessageType.Info);
+                          $"Ốc bị che lúc đầu: {blocked}/{g.ScrewCount} (ẩn dưới mảnh khác: {LevelBuilder.HiddenScrews(temp).Count}). Số hộp: {temp.boxOrder.Count}. ({m.ms / 1000:0.0}s)", MessageType.Info);
             }
             finally { DestroyImmediate(temp); }
         }
@@ -965,7 +965,7 @@ namespace NutAway.EditorTools
             if (e.type == EventType.Repaint)
             {
                 if (e.shift) DrawDeletePreview(ray);
-                else DrawPlacePreview(EvaluatePlacement(ray));
+                else DrawPlacePreview(EvaluatePlacement(ray, e.control));
             }
 
             if (e.type == EventType.MouseDown && e.button == 0 && !e.alt)
@@ -977,7 +977,7 @@ namespace NutAway.EditorTools
                 }
                 else
                 {
-                    var p = EvaluatePlacement(ray);
+                    var p = EvaluatePlacement(ray, e.control);
                     if (p.valid) PlaceScrew(p);
                     else if (!string.IsNullOrEmpty(p.message)) view.ShowNotification(new GUIContent(p.message), 1.5f);
                 }
@@ -1011,12 +1011,20 @@ namespace NutAway.EditorTools
         private static void DrawBlockedMarkers()
         {
             Physics.SyncTransforms();
-            Handles.color = new Color(1f, 0.25f, 0.25f, 0.95f);
             foreach (var s in SceneScrews())
             {
                 if (!s.IsBlocked()) continue;
                 Vector3 c = s.transform.position + s.Outward * (Screw.SurfaceDepth + 0.06f);
                 float r = 0.27f;
+                // Ốc ẩn (bị mảnh khác đè sát): vòng tím + chấm, vẽ đè lên trên nên vẫn thấy qua mảnh che.
+                if (BuriedUnder(c - s.Outward * 0.06f, s.Outward, s.GetComponentInParent<Piece>()) != null)
+                {
+                    Handles.color = new Color(0.75f, 0.35f, 1f, 0.95f);
+                    Handles.DrawWireDisc(c, s.Outward, r, 3f);
+                    Handles.DrawSolidDisc(c, s.Outward, r * 0.35f);
+                    continue;
+                }
+                Handles.color = new Color(1f, 0.25f, 0.25f, 0.95f);
                 Handles.DrawWireDisc(c, s.Outward, r, 3f);
                 Vector3 a = s.transform.right * r * 0.7f, b = s.transform.up * r * 0.7f;
                 Handles.DrawLine(c - a - b, c + a + b, 3f);
@@ -1029,6 +1037,8 @@ namespace NutAway.EditorTools
             public bool valid;
             public bool blocked;
             public Piece piece;
+            public Piece cover;             // mảnh đè sát lên chỗ đặt (ốc ẩn), null nếu không có
+            public Piece pierced;           // Ctrl: mảnh trên cùng mà tia chuột xuyên qua
             public Vector3 localPosition;   // gốc ốc (toạ độ local của mảnh)
             public Vector3 localDirection;  // hướng rút (local của mảnh)
             public Vector3 surface;         // điểm trên mặt mảnh (thế giới)
@@ -1039,15 +1049,25 @@ namespace NutAway.EditorTools
         /// <summary>
         /// Tia chuột chạm mảnh nào, mặt nào; tính vị trí ốc đã snap và kiểm tra các luật đặt ốc.
         /// </summary>
-        internal static Placement EvaluatePlacement(Ray ray)
+        internal static Placement EvaluatePlacement(Ray ray, bool pierce = false)
         {
             var result = new Placement();
             var puzzle = Puzzle;
             Physics.SyncTransforms();
-            var hit = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore)
+            var hits = Physics.RaycastAll(ray, 500f, ~0, QueryTriggerInteraction.Ignore)
                 .OrderBy(h => h.distance)
-                .FirstOrDefault(h => { var pc = h.collider.GetComponentInParent<Piece>(); return pc != null && pc.transform.parent == puzzle.transform; });
-            if (hit.collider == null) return result;
+                .Where(h => { var pc = h.collider.GetComponentInParent<Piece>(); return pc != null && pc.transform.parent == puzzle.transform; })
+                .ToList();
+            if (hits.Count == 0) return result;
+            var hit = hits[0];
+            if (pierce)
+            {
+                // Ctrl: bỏ qua mảnh trên cùng, đặt lên mặt mảnh nằm ngay bên dưới nó (ốc ẩn).
+                var top = hit.collider.GetComponentInParent<Piece>();
+                result.pierced = top;
+                hit = hits.FirstOrDefault(h => h.collider.GetComponentInParent<Piece>() != top);
+                if (hit.collider == null) { result.piece = top; result.message = "Phía sau " + top.name + " không có mảnh nào."; return result; }
+            }
 
             var piece = hit.collider.GetComponentInParent<Piece>();
             var t = piece.transform;
@@ -1153,6 +1173,8 @@ namespace NutAway.EditorTools
                 { result.message = $"Quá gần ốc khác (cần cách ≥ {MinScrewSpacing})."; return result; }
 
             result.blocked = Screw.ScanPath(result.surface, result.normal, piece, null);
+            result.cover = BuriedUnder(result.surface, result.normal, piece);
+            if (result.cover != null && result.cover.IsCore) { result.message = "Bị lõi đè lên: ốc không bao giờ tháo được."; return result; }
             result.valid = true;
             return result;
         }
@@ -1161,6 +1183,21 @@ namespace NutAway.EditorTools
         /// Đầu ốc (bán kính <see cref="HeadRadius"/>) tại điểm lp, pháp tuyến n (toạ độ local của mảnh) có nằm trọn trên mặt phẳng đó không:
         /// bắn tia từ ngoài vào ở tâm và 8 điểm quanh vành, mọi tia phải chạm chính mảnh này ở cùng độ cao mặt.
         /// </summary>
+        /// <summary>
+        /// Mảnh KHÁC đang đè sát lên mặt tại điểm <paramref name="surface"/> (ốc đặt ở đây là ốc ẩn, chỉ thấy khi nhìn xuyên).
+        /// Dò một khối cầu nhỏ ngay phía ngoài mặt; null nếu phía ngoài là khoảng trống.
+        /// </summary>
+        internal static Piece BuriedUnder(Vector3 surface, Vector3 normal, Piece own)
+        {
+            foreach (var col in Physics.OverlapSphere(surface + normal * 0.1f, 0.05f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (col.GetComponentInParent<Screw>() != null) continue;
+                var p = col.GetComponentInParent<Piece>();
+                if (p != null && p != own) return p;
+            }
+            return null;
+        }
+
         internal static bool HeadFits(Piece piece, Vector3 lp, Vector3 n)
         {
             var t = piece.transform;
@@ -1220,7 +1257,18 @@ namespace NutAway.EditorTools
             Handles.color = p.blocked ? new Color(1f, 0.3f, 0.3f) : Color.white;
             Handles.DrawDottedLine(c, c + p.normal * 2f, 4f);
 
-            string text = !p.valid ? p.message : p.blocked ? "Đặt được (ốc này đang bị che)" : "Đặt được";
+            // Ctrl: khung tím quanh mảnh bị xuyên qua.
+            if (p.pierced != null)
+            {
+                var b = new Bounds(p.pierced.transform.position, Vector3.zero);
+                foreach (var r in p.pierced.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+                Handles.color = new Color(0.75f, 0.35f, 1f);
+                Handles.DrawWireCube(b.center, b.size);
+            }
+            string text = !p.valid ? p.message
+                : p.cover != null ? $"Đặt được (ốc ẩn dưới {p.cover.name})"
+                : p.blocked ? "Đặt được (ốc này đang bị che)" : "Đặt được";
+            if (p.pierced != null) text = $"Xuyên qua: {p.pierced.name}\n" + text;
             if (p.valid)
             {
                 // Thân ốc xuyên qua những mảnh nào: các mảnh đó cũng được ốc này giữ.
