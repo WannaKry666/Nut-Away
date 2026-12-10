@@ -56,6 +56,9 @@ namespace NutAway
         /// <summary>Số thứ tự (từ 0) của level đang chơi trong LevelDatabase; -1 khi đang Test Play.</summary>
         public int CurrentIndex { get; private set; } = -1;
 
+        /// <summary>Đang chơi lại một level đã thắng từ trước (chọn lại ở màn Home). Khi đó không giới thiệu hay hướng dẫn gì.</summary>
+        public bool IsReplay => CurrentIndex >= 0 && CurrentIndex < LevelProgress.CurrentIndex;
+
         private void Awake()
         {
             Instance = this;
@@ -86,11 +89,15 @@ namespace NutAway
             if (LevelProgress.TestLevel != null) ui.SetTitle($"Test: {CurrentLevel.name}");
             else ui.SetLevel(CurrentIndex + 1);
 
-            // Tới đúng level mở khoá một booster: popup giới thiệu + tặng 1 lượt (chỉ lần đầu).
-            BoosterIntro.TryStart(boosters, CurrentIndex);
+            // Chơi lại level đã qua: người chơi đã biết cách chơi rồi, bỏ hết giới thiệu và hướng dẫn.
+            if (!IsReplay)
+            {
+                // Tới đúng level mở khoá một booster: popup giới thiệu + tặng 1 lượt (chỉ lần đầu).
+                BoosterIntro.TryStart(boosters, CurrentIndex);
 
-            // Hướng dẫn cách chơi (chạm ốc ở Level 1, khay chờ, ốc bị chặn, nhìn xuyên) và gợi ý "kéo để xoay".
-            TutorialManager.Attach(this, router, rotator, boxes, ui, CurrentIndex);
+                // Hướng dẫn cách chơi (chạm ốc ở Level 1, khay chờ, ốc bị chặn, nhìn xuyên) và gợi ý "kéo để xoay".
+                TutorialManager.Attach(this, router, rotator, boxes, ui, CurrentIndex);
+            }
         }
 
         private void OnEnable()
