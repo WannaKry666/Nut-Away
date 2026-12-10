@@ -6,9 +6,10 @@ namespace NutAway
     public enum BoosterType
     {
         ExtraSlot = 0,   // thêm 1 ô khay
-        Hammer = 1,      // tháo ốc đang bị che
-        ExtraBox = 2,    // thêm 1 hộp phụ
-        Hint = 3,        // gợi ý ốc nên tháo (thêm vào cuối: thứ tự số phải giữ nguyên vì file lưu dùng chỉ số)
+        Hammer = 1,      // phá vỡ một khối (ốc trên khối ở lại chỗ cũ)
+        ExtraBox = 2,    // mở khoá 1 ô hộp
+        Magnet = 3,      // nam châm: hút ốc cho hộp mở bên trái (trước đây là Gợi ý; giữ số 3 vì file lưu dùng chỉ số)
+        Broom = 4,       // chổi: quét hết ốc trong khay vào giỏ (thêm cuối để file lưu cũ vẫn đúng chỉ số)
     }
 
     /// <summary>
@@ -22,8 +23,9 @@ namespace NutAway
         public int version = 1;
         public int coins = 100;
         public int levelIndex;            // level cao nhất đã mở khoá (chơi tới đâu)
-        public int[] boosters = { 1, 1, 1, 1 };
+        public int[] boosters = { 1, 1, 1, 1, 1 };
         public List<string> ownedItems = new List<string>();
+        public int purchaseCount;         // số lần nạp tiền thành công (gói xu / combo)
         public string screwSkinId = "";
         public string plateSkinId = "";   // skin của mảnh (Piece). Giữ tên cũ để file lưu cũ vẫn đọc được.
         public bool soundOn = true;       // file lưu cũ không có field này thì JsonUtility giữ giá trị mặc định true

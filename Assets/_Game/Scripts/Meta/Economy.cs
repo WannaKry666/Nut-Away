@@ -63,6 +63,7 @@ namespace NutAway
         /// <summary>Mua một món trong shop. Booster: cộng số lượng. Skin: thêm vào danh sách đã sở hữu.</summary>
         public static bool TryBuy(ShopItem item)
         {
+            if (item.IsRealMoney) return false;   // gói nạp đi qua PaymentService, không mua bằng xu
             if (item.type == ShopItemType.Skin && Owns(item)) return false;
             if (!TrySpend(item.price)) return false;
 
@@ -77,6 +78,35 @@ namespace NutAway
                 ItemsChanged?.Invoke();
             }
             return true;
+        }
+
+        /// <summary>
+        /// Trao thưởng của một gói nạp (xu + booster). Chỉ PaymentService gọi, sau khi thanh toán thành công.
+        /// </summary>
+        public static void GrantPack(ShopItem item)
+        {
+            if (item == null || !item.IsRealMoney) return;
+
+            if (item.boosters != null)
+            {
+                bool any = false;
+                foreach (var b in item.boosters)
+                {
+                    if (b.amount <= 0) continue;
+                    D.boosters[(int)b.booster] += b.amount;
+                    any = true;
+                }
+                if (any) BoostersChanged?.Invoke();
+            }
+
+            if (item.coins > 0)
+            {
+                D.coins += item.coins;
+                CoinsChanged?.Invoke(D.coins);
+            }
+
+            D.purchaseCount++;
+            SaveSystem.Save();
         }
 
         public static void Equip(ShopItem item)

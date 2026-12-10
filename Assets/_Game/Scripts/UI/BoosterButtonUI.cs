@@ -7,7 +7,7 @@ namespace NutAway
     /// <summary>
     /// Một nút booster trong màn chơi: hiện tên, số lượng còn lại (hoặc giá nếu đã hết),
     /// và sáng lên khi Búa đang bật.
-    /// Chưa tới level mở khoá (ShopCatalog.boosterUnlockLevel) thì hiện ổ khoá, badge "Lv X", nút xám; bấm vào chỉ báo toast.
+    /// Chưa tới level mở khoá (ShopCatalog.boosterUnlockLevel) thì hiện ổ khoá, badge "Lv X", cả nút mờ hẳn; bấm vào chỉ báo toast.
     /// </summary>
     public class BoosterButtonUI : MonoBehaviour
     {
@@ -20,6 +20,9 @@ namespace NutAway
 
         private int _lastCount = -1;
         private Image _lock;   // icon ổ khoá, tạo bằng code lần đầu cần
+        private bool? _faded;  // trạng thái mờ đã áp dụng (null = chưa lần nào)
+
+        private const float LockedAlpha = 0.4f;   // độ đậm của nút khi chưa mở khoá
 
         public BoosterType Type => type;
         public bool IsLocked => !controller.Catalog.IsUnlocked(type);
@@ -39,6 +42,25 @@ namespace NutAway
             Economy.CoinsChanged -= OnCoins;
         }
 
+        private void Start() => SortSiblings();
+
+        /// <summary>
+        /// Xếp các nút booster trong thanh theo level mở khoá tăng dần, trái sang phải
+        /// (đổi ShopCatalog.boosterUnlockLevel thì thứ tự tự đi theo). Nút nào gọi cũng ra cùng kết quả.
+        /// </summary>
+        private void SortSiblings()
+        {
+            var parent = transform.parent;
+            if (parent == null) return;
+            var buttons = new System.Collections.Generic.List<BoosterButtonUI>(parent.GetComponentsInChildren<BoosterButtonUI>(true));
+            buttons.Sort((a, b) =>
+            {
+                int byLevel = a.controller.Catalog.UnlockLevel(a.type).CompareTo(b.controller.Catalog.UnlockLevel(b.type));
+                return byLevel != 0 ? byLevel : ((int)a.type).CompareTo((int)b.type);
+            });
+            for (int i = 0; i < buttons.Count; i++) buttons[i].transform.SetSiblingIndex(i);
+        }
+
         private void OnCoins(int _) => Refresh();
 
         private void OnClick()
@@ -52,7 +74,7 @@ namespace NutAway
             }
             string error = controller.TryUse(type);
             if (error != null) gameUI.ShowToast(error);
-            else if (type == BoosterType.Hammer && controller.HammerArmed) gameUI.ShowToast("Chạm vào ốc bất kỳ để đập");
+            else if (type == BoosterType.Hammer && controller.HammerArmed) gameUI.ShowToast("Chạm vào khối muốn phá");
             Refresh();
         }
 
@@ -60,10 +82,13 @@ namespace NutAway
         {
             bool locked = IsLocked;
             SetLockIcon(locked);
+            SetFaded(locked);
             if (locked)
             {
                 badge.text = $"Lv {controller.Catalog.UnlockLevel(type)}";
-                background.color = UITheme.Current.neutral;
+                var bg = UITheme.Current.neutral;
+                bg.a *= LockedAlpha;
+                background.color = bg;
                 button.interactable = true;   // vẫn bấm được để báo "Mở ở Level X"
                 return;
             }
@@ -97,6 +122,29 @@ namespace NutAway
                 _lock.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             }
             _lock.gameObject.SetActive(on);
+        }
+
+        /// <summary>
+        /// Làm mờ hẳn nút chưa mở khoá: icon, tên booster mờ đi (CanvasGroup trên từng con),
+        /// chỉ giữ rõ ổ khoá và badge "Lv X" để người chơi biết khi nào có.
+        /// </summary>
+        private void SetFaded(bool on)
+        {
+            if (_faded == on) return;
+            _faded = on;
+            Transform badgeRoot = badge.transform;
+            while (badgeRoot.parent != null && badgeRoot.parent != transform) badgeRoot = badgeRoot.parent;
+            foreach (Transform child in transform)
+            {
+                if (child == badgeRoot || (_lock != null && child == _lock.transform)) continue;
+                var g = child.GetComponent<CanvasGroup>();
+                if (g == null)
+                {
+                    if (!on) continue;
+                    g = child.gameObject.AddComponent<CanvasGroup>();
+                }
+                g.alpha = on ? LockedAlpha : 1f;
+            }
         }
 
         // CanUse phụ thuộc vào trạng thái bàn chơi (khay, hộp), nên kiểm tra lại định kỳ cho nhẹ.

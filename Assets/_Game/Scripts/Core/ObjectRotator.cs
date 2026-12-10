@@ -14,7 +14,7 @@ namespace NutAway
     ///   Vì xoay theo trục của camera (không theo trục của vật thể) nên kéo hướng nào vật thể quay đúng hướng đó,
     ///   dù vật thể đang lộn ngược.
     /// - Thả tay khi đang kéo → vật thể quay tiếp rồi chậm dần (quán tính).
-    /// - Lăn chuột hoặc chụm 2 ngón → zoom (đổi khoảng cách camera).
+    /// - Lăn chuột, chụm 2 ngón, hoặc kéo thanh zoom dọc (ZoomSlider) → zoom (đổi khoảng cách camera).
     ///
     /// PuzzleObject có Rigidbody kinematic, được xoay bằng MoveRotation trong FixedUpdate,
     /// để các mảnh đang treo bằng HingeJoint (nối vào Rigidbody này) xoay theo đúng cách.
@@ -49,7 +49,6 @@ namespace NutAway
 
         [Tooltip("Lăn chuột 1 nấc thì zoom bao nhiêu phần trăm.")]
         [SerializeField] private float scrollZoom = 0.1f;
-
         /// <summary>Người chơi chạm (không kéo) tại vị trí màn hình này.</summary>
         public event Action<Vector2> Tapped;
 
@@ -75,7 +74,6 @@ namespace NutAway
         private Vector2 _pressPos, _lastPos;
         private float _distance, _minDistance, _maxDistance;
         private float _lastPinch;
-
         // Xoay tự động tới một hướng (booster Gợi ý). _faceTime < 0 = không chạy.
         private Quaternion _faceFrom, _faceTo;
         private float _faceTime = -1f, _faceDuration;
@@ -131,6 +129,24 @@ namespace NutAway
             _minDistance = _distance * 0.55f;
             _maxDistance = _distance * 1.5f;
             UpdateCamera();
+        }
+
+        /// <summary>
+        /// Mức zoom từ 0 (xa nhất) tới 1 (gần nhất), dùng cho thanh trượt zoom (ZoomSlider).
+        /// Tính theo logarit của khoảng cách để kéo đều tay ở cả hai đầu (giống cảm giác chụm 2 ngón).
+        /// </summary>
+        public float Zoom01
+        {
+            get
+            {
+                if (_minDistance <= 0f || _maxDistance <= _minDistance) return 0.5f;
+                return Mathf.InverseLerp(Mathf.Log(_maxDistance), Mathf.Log(_minDistance), Mathf.Log(_distance));
+            }
+            set
+            {
+                if (_minDistance <= 0f || _maxDistance <= _minDistance) return;
+                _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_maxDistance), Mathf.Log(_minDistance), Mathf.Clamp01(value)));
+            }
         }
 
         private void Update()

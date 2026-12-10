@@ -109,6 +109,16 @@ namespace NutAway
             return ScanPath(transform.position + Outward * SurfaceDepth, Outward, _holder, result, blockRadius);
         }
 
+        /// <summary>
+        /// Mảnh chứa ốc bị Búa phá: ốc ở lại đúng chỗ, chuyển sang làm con của <paramref name="newParent"/> (PuzzleObject)
+        /// để vẫn xoay theo vật thể. Ốc vẫn ghim các mảnh khác mà thân nó xuyên qua (_pins giữ nguyên).
+        /// </summary>
+        public void DetachFromPiece(Transform newParent)
+        {
+            transform.SetParent(newParent, true);
+            _holder = null;
+        }
+
         /// <summary>Bán kính mặc định của khối cầu kiểm tra che (khớp với prefab Screw).</summary>
         public const float DefaultBlockRadius = 0.18f;
 
@@ -347,14 +357,14 @@ namespace NutAway
             // Hộp và khay gắn vào camera và được thu nhỏ (xem CameraRig trong scene),
             // nên ốc phải đổi dần kích thước cho khớp với chỗ đến, tránh bị "giật" to/nhỏ lúc tới nơi.
             Vector3 fromScale = transform.localScale;
-            Vector3 toScale = target.lossyScale;
+            // Kích thước đích đọc lại mỗi frame: chỗ đến có thể đang phóng to dần (Giỏ vừa bật ra).
             float duration = Mathf.Clamp(Vector3.Distance(from, target.position) / flySpeed, 0.2f, 0.6f);
 
             for (float t = 0; t < duration; t += Time.deltaTime)
             {
                 float k = t / duration;
                 k = k * k * (3f - 2f * k);                       // smoothstep: chậm - nhanh - chậm
-                Vector3 scale = Vector3.Lerp(fromScale, toScale, k);
+                Vector3 scale = Vector3.Lerp(fromScale, target.lossyScale, k);
                 Vector3 p = Vector3.Lerp(from, target.position, k);
                 // Bay "nổi" lên phía camera để không bị vật thể che. Độ nổi tỉ lệ với kích thước ốc.
                 Vector3 toCam = cam != null ? (cam.transform.position - p).normalized : Vector3.back;

@@ -47,6 +47,7 @@ namespace NutAway
         private Camera _cam;
         private bool _shaking;
         private float _glowHeight;
+        private Color _labelColor = Color.white;
 
         public void Setup(int index, MapNodeState state)
         {
@@ -69,14 +70,38 @@ namespace NutAway
                 screw.localScale = Vector3.one * 1.25f;
                 label.fontSize *= 1.3f;
             }
-            label.color = state == MapNodeState.Locked ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
+            _labelColor = state == MapNodeState.Locked ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
+            label.color = _labelColor;
+        }
+
+        /// <summary>
+        /// Shader TextMeshPro không nhận fog, nên tự tính hệ số fog tuyến tính theo độ sâu camera
+        /// (giống cách bệ/ốc bị fog) rồi hoà màu chữ vào màu fog và giảm alpha.
+        /// </summary>
+        private void ApplyFogToLabel()
+        {
+            if (!RenderSettings.fog || RenderSettings.fogMode != FogMode.Linear)
+            {
+                label.color = _labelColor;
+                return;
+            }
+            float depth = Vector3.Dot(label.transform.position - _cam.transform.position, _cam.transform.forward);
+            float start = RenderSettings.fogStartDistance, end = RenderSettings.fogEndDistance;
+            float f = end > start ? Mathf.Clamp01((depth - start) / (end - start)) : 0f;
+            Color c = Color.Lerp(_labelColor, RenderSettings.fogColor, f);
+            c.a = _labelColor.a * (1f - f);
+            label.color = c;
         }
 
         private void Update()
         {
             if (_cam == null) _cam = Camera.main;
             // Chữ số luôn quay mặt về camera (kiểu "billboard").
-            if (_cam != null) label.transform.rotation = _cam.transform.rotation;
+            if (_cam != null)
+            {
+                label.transform.rotation = _cam.transform.rotation;
+                ApplyFogToLabel();
+            }
 
             if (State != MapNodeState.Current) return;
             float t = Time.unscaledTime;

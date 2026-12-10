@@ -2,7 +2,7 @@ namespace NutAway
 {
     /// <summary>
     /// Nhớ các hướng dẫn đã xem (lưu trong save.json), để mỗi hướng dẫn chỉ hiện một lần.
-    /// Mã hướng dẫn là chuỗi tự đặt, ví dụ "intro_Hint", "tap_screw", "tray".
+    /// Mã hướng dẫn là chuỗi tự đặt, ví dụ "intro_Magnet", "tap_screw", "tray".
     /// Menu "Xoá dữ liệu lưu" tạo PlayerData mới nên mọi hướng dẫn hiện lại từ đầu.
     /// </summary>
     public static class Tutorials

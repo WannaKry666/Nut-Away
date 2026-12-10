@@ -8,9 +8,10 @@ namespace NutAway
     /// Dùng booster trong màn chơi. Hết booster thì tự mua 1 cái bằng xu (giá trong ShopCatalog).
     ///
     ///   ExtraSlot : thêm 1 ô khay, mỗi level dùng 1 lần. Cũng dùng để "hồi sinh" khi thua.
-    ///   Hammer    : bật/tắt Búa. Booster chỉ bị trừ khi Búa thật sự tháo một ốc bị che.
-    ///   ExtraBox  : mở một hộp phụ cho màu đang cần nhất.
-    ///   Hint      : xoay vật thể tới ốc nên tháo tiếp (theo lời giải của Solver), ốc nhấp nháy và có bàn tay chỉ.
+    ///   Hammer    : bật/tắt Búa. Booster chỉ bị trừ khi Búa thật sự phá vỡ một khối.
+    ///   ExtraBox  : chạm vào hộp khoá trên hàng hộp để mở ô đó; hộp đầu tiên vào ô là màu đang cần nhất.
+    ///   Magnet    : hút ốc cùng màu (cả ốc bị che, cả ốc trong khay) vào hộp đang mở bên trái cho tới khi đầy.
+    ///   Broom     : quét hết ốc trong khay vào Giỏ ở góc phải (giỏ 7 ô, tự đổ ốc vào hộp cùng màu khi hộp mở).
     /// </summary>
     public class BoosterController : MonoBehaviour
     {
@@ -35,15 +36,55 @@ namespace NutAway
         {
             router.HammerUsed += OnHammerUsed;
             Economy.BoostersChanged += RaiseChanged;
+            boxes.LockedBoxTapped += OnLockedBoxTapped;
+            boxes.LockedChanged += RefreshLockLabels;
+            RefreshLockLabels();
         }
 
         private void OnDisable()
         {
             router.HammerUsed -= OnHammerUsed;
             Economy.BoostersChanged -= RaiseChanged;
+            boxes.LockedBoxTapped -= OnLockedBoxTapped;
+            boxes.LockedChanged -= RefreshLockLabels;
         }
 
-        private void RaiseChanged() => Changed?.Invoke();
+        private void RaiseChanged()
+        {
+            RefreshLockLabels();
+            Changed?.Invoke();
+        }
+
+        // ------- Hộp phụ: chạm vào hộp khoá trên hàng hộp để mở (không còn nút ở thanh booster) -------
+
+        /// <summary>Chữ trên hộp khoá: "Lv X" khi chưa mở khoá booster, số lượt còn, hoặc giá xu khi đã hết lượt.</summary>
+        private void RefreshLockLabels()
+        {
+            const BoosterType t = BoosterType.ExtraBox;
+            int have = Economy.GetBoosters(t);
+            string text = !catalog.IsUnlocked(t) ? $"Lv {catalog.UnlockLevel(t)}"
+                        : have > 0 ? $"x{have}"
+                        : $"{UnitPrice(t)} xu";
+            foreach (var box in boxes.LockedBoxes) box.SetLockLabel(text);
+        }
+
+        /// <summary>Người chơi chạm vào hộp khoá ở ô <paramref name="slot"/>.</summary>
+        private void OnLockedBoxTapped(int slot)
+        {
+            if (GameManager.Paused) return;
+            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
+
+            string error = !catalog.IsUnlocked(BoosterType.ExtraBox)
+                ? $"Mở ở Level {catalog.UnlockLevel(BoosterType.ExtraBox)}"
+                : TryUse(BoosterType.ExtraBox, slot);
+            if (error == null) return;
+
+            var ui = FindAnyObjectByType<GameUI>();
+            if (ui != null) ui.ShowToast(error);
+            Sfx.Play(SfxType.Tray, 0.7f);
+            foreach (var box in boxes.LockedBoxes)
+                UITween.Punch(box.transform, 0.08f, 0.25f, box.transform.localScale);
+        }
 
         /// <summary>Booster này có dùng được lúc này không (chưa tính chuyện đủ xu).</summary>
         public bool CanUse(BoosterType t)
@@ -53,15 +94,19 @@ namespace NutAway
                 case BoosterType.ExtraSlot: return tray.CanAddSlot;
                 case BoosterType.Hammer:    return true;
                 case BoosterType.ExtraBox:  return boxes.CanAddExtraBox && PickExtraBoxColor().HasValue;
-                case BoosterType.Hint:      return true;   // có ốc để gợi ý không thì TryUse mới tìm (tìm tốn vài phép dò vật lý)
+                case BoosterType.Magnet:
+                    var box = boxes.LeftmostOpenBox();
+                    return box != null && router.HasMagnetTarget(box);
+                case BoosterType.Broom:     return router.CanSweep;
                 default: return false;
             }
         }
 
         /// <summary>
         /// Người chơi bấm nút booster. Trả về thông báo lỗi để UI hiện lên, hoặc null nếu thành công.
+        /// <paramref name="boxSlot"/>: chỉ dùng cho Hộp phụ, ô khoá được chạm (-1 = ô khoá đầu tiên từ trái).
         /// </summary>
-        public string TryUse(BoosterType t)
+        public string TryUse(BoosterType t, int boxSlot = -1)
         {
             // Búa đang bật thì bấm lần nữa là tắt (chưa bị trừ gì).
             if (t == BoosterType.Hammer && router.HammerArmed)
@@ -72,22 +117,6 @@ namespace NutAway
             }
 
             if (!CanUse(t)) return "Không dùng được lúc này";
-
-            // Gợi ý: tìm ốc trước, không có nước nào thì báo luôn (không trừ booster, không mua).
-            Screw hintScrew = null;
-            if (t == BoosterType.Hint)
-            {
-                var pointer = WorldPointer.For();
-                // Vẫn đang chỉ một ốc chưa tháo → chỉ xoay lại cho thấy, không tính thêm lượt.
-                if (_hinted != null && !_hinted.IsRemoved && pointer != null && pointer.IsPointing(_hinted))
-                {
-                    ShowHint(_hinted);
-                    return null;
-                }
-                var level = GameManager.Instance != null ? GameManager.Instance.CurrentLevel : null;
-                hintScrew = HintPicker.Pick(level, boxes, tray);
-                if (hintScrew == null) return "Không có gợi ý lúc này";
-            }
 
             // Hết booster thì mua 1 cái.
             if (Economy.GetBoosters(t) <= 0)
@@ -104,37 +133,34 @@ namespace NutAway
                     break;
 
                 case BoosterType.Hammer:
-                    router.HammerArmed = true;   // trừ booster khi Búa thật sự được dùng (OnHammerUsed)
+                    router.HammerArmed = true;   // trừ booster khi Búa thật sự phá một khối (OnHammerUsed)
                     break;
 
                 case BoosterType.ExtraBox:
                     var color = PickExtraBoxColor().Value;
-                    if (!boxes.TryAddExtraBox(color)) return "Không dùng được lúc này";
+                    if (!boxes.TryAddExtraBox(color, boxSlot)) return "Không dùng được lúc này";
                     Economy.TryConsumeBooster(t);
                     break;
 
-                case BoosterType.Hint:
+                case BoosterType.Magnet:
+                    var target = boxes.LeftmostOpenBox();
+                    if (router.Magnet(target) == 0) return "Không dùng được lúc này";
                     Economy.TryConsumeBooster(t);
-                    ShowHint(hintScrew);
+                    Sfx.Play(SfxType.Hammer, 1.5f);
+                    Effects.Burst(target.transform.position, target.Color.ToColor(), 24, target.transform.lossyScale.x);
+                    Haptics.Vibrate();
+                    break;
+
+                case BoosterType.Broom:
+                    if (router.Sweep() == 0) return "Không dùng được lúc này";
+                    Economy.TryConsumeBooster(t);
+                    Sfx.Play(SfxType.Tray, 0.8f);
+                    Haptics.Vibrate();
                     break;
             }
             RaiseChanged();
             Used?.Invoke(t);
             return null;
-        }
-
-        /// <summary>Thời gian (giây) bàn tay chỉ và ốc nhấp nháy sau mỗi lần Gợi ý.</summary>
-        private const float HintDuration = 6f;
-        private Screw _hinted;
-
-        /// <summary>Xoay vật thể cho ốc quay về phía camera, ốc nhấp nháy, bàn tay chỉ vào.</summary>
-        private void ShowHint(Screw screw)
-        {
-            if (_hinted != null && _hinted != screw) _hinted.StopHighlight();
-            _hinted = screw;
-            if (ObjectRotator.Current != null) ObjectRotator.Current.FaceDirection(screw.Outward, 0.5f);
-            screw.Highlight(HintDuration);
-            WorldPointer.For()?.Point(screw, HintDuration);
         }
 
         private void OnHammerUsed()
@@ -145,13 +171,13 @@ namespace NutAway
 
         /// <summary>
         /// Chọn màu cho hộp phụ:
-        ///   1. Màu có nhiều ốc nhất trong khay (giúp dọn khay ngay).
+        ///   1. Màu có nhiều ốc nhất trong khay và giỏ (giúp dọn khay ngay).
         ///   2. Nếu khay trống: màu có nhiều ốc đang tháo được trên bàn mà chưa có hộp mở.
         /// Màu được chọn phải còn hộp chưa xuất hiện trong hàng đợi.
         /// </summary>
         private ScrewColor? PickExtraBoxColor()
         {
-            var fromTray = tray.GetScrews()
+            var fromTray = router.HeldScrews()
                 .Where(s => boxes.HasQueued(s.Color) && boxes.FindOpenBox(s.Color) == null)
                 .GroupBy(s => s.Color)
                 .OrderByDescending(g => g.Count())

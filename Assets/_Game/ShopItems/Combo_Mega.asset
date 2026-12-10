@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3947fd3638475154cb992b880366e0c5, type: 3}
+  m_Name: Combo_Mega
+  m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopItem
+  id: combo.mega
+  displayName: "Combo Si\xEAu c\u1EA5p"
+  description: "G\xF3i l\u1EDBn cho ng\u01B0\u1EDDi ch\u01A1i l\xE2u d\xE0i."
+  price: 0
+  type: 3
+  booster: 0
+  amount: 1
+  skinTarget: 0
+  material: {fileID: 0}
+  realPrice: 99000
+  storeProductId: 
+  coins: 1500
+  boosters:
+  - booster: 0
+    amount: 5
+  - booster: 1
+    amount: 5
+  - booster: 2
+    amount: 5
+  - booster: 3
+    amount: 5
+  - booster: 4
+    amount: 5
+  badge: "L\u1EDDi nh\u1EA5t"
+  previewColor: {r: 0.7, g: 0.45, b: 0.9, a: 1}

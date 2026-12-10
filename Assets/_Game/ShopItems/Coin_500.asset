@@ -10,15 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3947fd3638475154cb992b880366e0c5, type: 3}
-  m_Name: Booster_Hint_x3
+  m_Name: Coin_500
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopItem
-  id: booster.hint.3
-  displayName: "G\u1EE3i \xFD x3"
-  description: "Ch\u1EC9 ra con \u1ED1c n\xEAn th\xE1o ti\u1EBFp theo."
-  price: 100
-  type: 0
-  booster: 3
-  amount: 3
+  id: coins.500
+  displayName: "T\xFAi xu"
+  description: 
+  price: 0
+  type: 2
+  booster: 0
+  amount: 1
   skinTarget: 0
   material: {fileID: 0}
-  previewColor: {r: 1, g: 0.84, b: 0.29, a: 1}
+  realPrice: 22000
+  storeProductId: 
+  coins: 500
+  boosters: []
+  badge: 
+  previewColor: {r: 1, g: 1, b: 1, a: 1}

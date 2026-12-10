@@ -90,7 +90,26 @@ namespace NutAway
             if (GameManager.Paused) return;
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing) return;
 
-            var screw = PickScrew(cam.ScreenPointToRay(screenPos));
+            // Hộp nằm trước vật thể (gắn vào camera) nên xét trước: chạm trúng hộp khoá là mở hộp, không tháo ốc.
+            if (router.Boxes != null && router.Boxes.TryTapLocked(cam, screenPos)) return;
+
+            var ray = cam.ScreenPointToRay(screenPos);
+
+            // Búa đang bật: chạm vào khối nào (kể cả chạm trúng đầu ốc nằm trên khối) là phá khối đó.
+            if (router.HammerArmed)
+            {
+                var piece = PickPiece(ray);
+                if (piece == null) return;   // chạm ra ngoài: Búa vẫn bật, chờ chạm lại
+                string error = router.HammerPiece(piece);
+                if (error != null)
+                {
+                    var ui = FindAnyObjectByType<GameUI>();
+                    if (ui != null) ui.ShowToast(error);
+                }
+                return;
+            }
+
+            var screw = PickScrew(ray);
             if (screw != null) router.HandleTap(screw);
         }
 

@@ -13,10 +13,6 @@ MonoBehaviour:
   m_Name: ShopCatalog
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopCatalog
   items:
-  - {fileID: 11400000, guid: e5f7ec03187459b4792d0aa07e465f21, type: 2}
-  - {fileID: 11400000, guid: f129412066f3fdc488c4b298056fc302, type: 2}
-  - {fileID: 11400000, guid: 0634e45caf729d347adbdb6bba83d916, type: 2}
-  - {fileID: 11400000, guid: 3ce2d7c07dc2e9c4aa4c3f196b964cb6, type: 2}
   - {fileID: 11400000, guid: a5f730d2f2d8f6b4fa6509a77877b005, type: 2}
   - {fileID: 11400000, guid: 11d5c6ec262782a4aafb639583a02298, type: 2}
   - {fileID: 11400000, guid: 9979c369008cc8640830816cccedf509, type: 2}
@@ -24,7 +20,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 36cd708942c634c43b2dd22473afcf77, type: 2}
   - {fileID: 11400000, guid: 94acb8fcd6707a84fb487df6245c3599, type: 2}
   - {fileID: 11400000, guid: 2fdd0e935909c6e409279339e7e8da64, type: 2}
-  boosterUnitPrice: 3c000000500000006400000028000000
-  boosterUnlockLevel: 07000000050000000900000003000000
+  - {fileID: 11400000, guid: 6c5d70a32b207734b9e517430cd19ce1, type: 2}
+  - {fileID: 11400000, guid: a316bac500a8e914994d27cac1810ebb, type: 2}
+  - {fileID: 11400000, guid: 6285e8d02a7f2034aac821c64fa1567d, type: 2}
+  - {fileID: 11400000, guid: 4d808ff138be9014ebf781a60ca89d2a, type: 2}
+  - {fileID: 11400000, guid: 1117399e97bb8f94eab1910da5c6d509, type: 2}
+  - {fileID: 11400000, guid: 553301f329672de4999a0d4e12b7a8d9, type: 2}
+  - {fileID: 11400000, guid: d9c60252bf049724d89ff709529e9b0a, type: 2}
+  - {fileID: 11400000, guid: 5e2d844ece2694446a243cfc1172b8a3, type: 2}
+  - {fileID: 11400000, guid: b3a8a97427525f64e9e73f2d5728a31d, type: 2}
+  boosterUnitPrice: 3c00000050000000640000003c00000050000000
+  boosterUnlockLevel: 070000000500000009000000030000000b000000
   winReward: 20
   noTrayBonus: 10

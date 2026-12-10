@@ -21,12 +21,17 @@ namespace NutAway.EditorTools
         public const float HeadRadius = 0.2f;
         public const float HeadHeight = 0.09f;
 
-        // Hộp: thân bo góc, 3 lỗ xếp tam giác.
-        private static readonly Vector3 BodySize = new Vector3(1.8f, 1.45f, 0.6f);
-        private static readonly Vector3 BodyCenter = new Vector3(0f, 0.08f, 0f);
-        private static readonly Vector3 BaseSize = new Vector3(1.9f, 0.34f, 0.7f);
-        private static readonly Vector3 BaseCenter = new Vector3(0f, -0.6f, 0.02f);
-        private static readonly Vector2[] BoxSlots = { new Vector2(0f, 0.38f), new Vector2(-0.37f, -0.2f), new Vector2(0.37f, -0.2f) };
+        // Hộp: khối vuông bo tròn màu đậm, mặt trước có ô vuông sáng màu, 3 lỗ xếp tam giác (1 trên 2 dưới).
+        private static readonly Vector3 BodySize = new Vector3(1.5f, 1.5f, 0.6f);
+        private static readonly Vector3 BodyCenter = new Vector3(0f, 0.05f, 0f);
+        // Đế: khối cùng cỡ, tối màu, lệch xuống và ra sau, nhìn như cạnh dưới dày của đồ chơi.
+        private static readonly Vector3 BaseSize = new Vector3(1.5f, 1.5f, 0.5f);
+        private static readonly Vector3 BaseCenter = new Vector3(0f, -0.05f, 0.08f);
+        // Ô vuông sáng màu: khối dày lún vào thân hộp, chỉ nhô ra PanelProtrude ở mặt trước, để góc ô được bo tròn.
+        private static readonly Vector3 PanelSize = new Vector3(1.04f, 1.04f, 0.4f);
+        private const float PanelProtrude = 0.02f;
+        private const float SlotScale = 0.6f;   // lỗ nhỏ lại cho vừa ô vuông; ốc bay vào tự co theo scale này
+        private static readonly Vector2[] BoxSlots = { new Vector2(0f, 0.18f), new Vector2(-0.21f, -0.16f), new Vector2(0.21f, -0.16f) };
 
         [MenuItem("Tools/Nut Away/Tạo mesh đồ chơi + dựng prefab ốc, hộp, khay")]
         public static void GenerateAll()
@@ -41,7 +46,7 @@ namespace NutAway.EditorTools
         }
 
         // ------------------------------------------------------------------
-        private struct Meshes { public Mesh head, plus, body, boxBase, boxWell, trayWell; }
+        private struct Meshes { public Mesh head, plus, body, boxBase, boxPanel, boxWell, trayWell; }
         private struct Mats { public Material screw, slot, shaft, box, wellRim, wellInner, plus; }
 
         private static Meshes GenerateMeshes()
@@ -51,8 +56,9 @@ namespace NutAway.EditorTools
             {
                 head = SaveMesh(ToyMeshes.ScrewHead(HeadRadius, HeadHeight), "ScrewHead"),
                 plus = SaveMesh(ToyMeshes.Plus(), "Plus"),
-                body = SaveMesh(ToyMeshes.RoundedBox(BodySize, 0.24f), "BoxBody"),
-                boxBase = SaveMesh(ToyMeshes.RoundedBox(BaseSize, 0.15f), "BoxBase"),
+                body = SaveMesh(ToyMeshes.RoundedBox(BodySize, 0.22f, 6), "BoxBody"),
+                boxBase = SaveMesh(ToyMeshes.RoundedBox(BaseSize, 0.22f, 6), "BoxBase"),
+                boxPanel = SaveMesh(ToyMeshes.RoundedBox(PanelSize, 0.2f, 6), "BoxPanel"),
                 boxWell = SaveMesh(ToyMeshes.Well(0.31f, 0.235f, 0.06f), "BoxWell"),
                 trayWell = SaveMesh(ToyMeshes.Well(0.30f, 0.225f, 0.06f), "TrayWell"),
             };
@@ -111,15 +117,22 @@ namespace NutAway.EditorTools
                 SetVisual(bas, m.boxBase, mt.box, BaseCenter, Quaternion.identity, Vector3.one);
                 bas.SetSiblingIndex(1);
 
-                float front = BodyCenter.z - BodySize.z * 0.5f;        // mặt trước thân hộp
+                float bodyFront = BodyCenter.z - BodySize.z * 0.5f;    // mặt trước thân hộp
+                float front = bodyFront - PanelProtrude;                // mặt trước ô vuông sáng màu
+                var panel = Child(root, "Panel");
+                SetVisual(panel, m.boxPanel, mt.box, new Vector3(BodyCenter.x, BodyCenter.y, front + PanelSize.z * 0.5f),
+                          Quaternion.identity, Vector3.one);
+                panel.SetSiblingIndex(2);
+
                 var slots = new Transform[BoxSlots.Length];
                 for (int i = 0; i < BoxSlots.Length; i++)
                 {
                     var s = Child(root, "Slot" + i);
-                    // Gốc ốc lùi sau mặt trước một đoạn SurfaceDepth, để đế đầu ốc nằm ngay trên lòng lỗ.
-                    s.localPosition = new Vector3(BoxSlots[i].x, BoxSlots[i].y, front + Screw.SurfaceDepth - 0.017f);
+                    // Gốc ốc lùi sau mặt trước một đoạn SurfaceDepth (nhân scale của lỗ), để đế đầu ốc nằm ngay trên lòng lỗ.
+                    s.localPosition = new Vector3(BodyCenter.x + BoxSlots[i].x, BodyCenter.y + BoxSlots[i].y,
+                                                  front + (Screw.SurfaceDepth - 0.017f) * SlotScale);
                     s.localRotation = Quaternion.identity;
-                    s.localScale = Vector3.one;
+                    s.localScale = Vector3.one * SlotScale;
                     RemoveChild(s, "Hole");
                     var well = Child(s, "Well");
                     SetVisual(well, m.boxWell, new[] { mt.wellRim, mt.wellInner },
@@ -130,6 +143,7 @@ namespace NutAway.EditorTools
                 var so = new SerializedObject(root.GetComponent<ScrewBox>());
                 so.FindProperty("bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
                 so.FindProperty("baseRenderer").objectReferenceValue = bas.GetComponent<Renderer>();
+                so.FindProperty("panelRenderer").objectReferenceValue = panel.GetComponent<Renderer>();
                 var arr = so.FindProperty("slots");
                 arr.arraySize = slots.Length;
                 for (int i = 0; i < slots.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = slots[i];

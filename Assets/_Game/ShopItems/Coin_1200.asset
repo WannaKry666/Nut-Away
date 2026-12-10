@@ -10,16 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3947fd3638475154cb992b880366e0c5, type: 3}
-  m_Name: Booster_Hammer_x3
+  m_Name: Coin_1200
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.ShopItem
-  id: booster.hammer.3
-  displayName: "B\xFAa x3"
-  description: "Th\xE1o \u0111\u01B0\u1EE3c c\u1EA3 \u1ED1c b\u1ECB m\u1EA3nh kh\xE1c
-    ch\u1EB7n."
-  price: 200
-  type: 0
-  booster: 1
-  amount: 3
+  id: coins.1200
+  displayName: "H\u0169 xu"
+  description: 
+  price: 0
+  type: 2
+  booster: 0
+  amount: 1
   skinTarget: 0
   material: {fileID: 0}
-  previewColor: {r: 0.85, g: 0.45, b: 0.3, a: 1}
+  realPrice: 49000
+  storeProductId: 
+  coins: 1200
+  boosters: []
+  badge: +10%
+  previewColor: {r: 1, g: 1, b: 1, a: 1}

@@ -679,6 +679,12 @@ MonoBehaviour:
   panel: {fileID: 2784849733037141131}
   listContent: {fileID: 6077013467716372120}
   itemPrefab: {fileID: 918516124328288213, guid: 199db17d9f9ab8b48b7761ddd96de62a, type: 3}
+  showSkinTab: 0
+  comboPrefab: {fileID: 918516124328288213, guid: c3aa2d909e18b2948b366be381bf9d84, type: 3}
+  coinTilePrefab: {fileID: 918516124328288213, guid: 0530fdefd7c211a408265d7ae975a7c5, type: 3}
+  coinGridColumns: 3
+  coinTileHeight: 330
+  coinGridSpacing: 20
   boosterTab: {fileID: 3339793037581682312}
   skinTab: {fileID: 3529755914310708344}
   inGame: 1
@@ -708,7 +714,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8019272989246994976
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1603,7 +1609,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8976623429009476595
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1915,7 +1921,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Booster
+  m_text: "N\u1EA1p xu"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 30eba55714f309d4683d3d99aaacb749, type: 2}
@@ -2185,8 +2191,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -140}
-  m_SizeDelta: {x: -80, y: -360}
+  m_AnchoredPosition: {x: 0, y: -82.5}
+  m_SizeDelta: {x: -80, y: -245}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &5379456767925377931
 MonoBehaviour:

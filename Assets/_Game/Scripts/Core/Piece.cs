@@ -149,6 +149,60 @@ namespace NutAway
             UpdateSeeThrough();
         }
 
+        // ------------------------------------------------------------------
+        // Booster Búa: phá vỡ cả khối
+        // ------------------------------------------------------------------
+
+        /// <summary>Búa phá được mảnh này không: mảnh lõi (khung) và mảnh đã rơi thì không.</summary>
+        public bool CanShatter => !isCore && !_fallen;
+
+        /// <summary>
+        /// Búa đập vỡ mảnh: ốc đang gắn trên mảnh ở lại đúng chỗ (chuyển sang làm con của <paramref name="keepScrewsUnder"/>,
+        /// thường là PuzzleObject, để vẫn xoay theo vật thể) và hết bị mảnh này che.
+        /// Mảnh tắt va chạm ngay (để ốc phía sau hết bị chặn trong cùng frame), nổ hạt, văng ra, thu nhỏ rồi biến mất.
+        /// </summary>
+        public void Shatter(Transform keepScrewsUnder)
+        {
+            if (!CanShatter) return;
+
+            foreach (var s in GetComponentsInChildren<Screw>())
+                if (!s.IsRemoved) s.DetachFromPiece(keepScrewsUnder);
+
+            foreach (var c in Colliders) c.enabled = false;
+            _collidersOff = true;
+            _seeThrough = false;
+            _fallen = true;
+            _fallTime = Time.time;
+            if (_hinge != null) Destroy(_hinge);
+
+            // Hiệu ứng: hạt màu mảnh toả ra ở tâm khung hình, rung camera.
+            var r = body != null ? body.GetComponent<Renderer>() : GetComponentInChildren<Renderer>();
+            Vector3 center = r != null ? r.bounds.center : transform.position;
+            float sizeScale = r != null ? Mathf.Clamp(r.bounds.size.magnitude * 0.5f, 0.6f, 2f) : 1f;
+            Effects.Burst(center, color, 40, sizeScale);
+            Effects.Shake(0.15f, 0.25f);
+
+            // Văng nhẹ ra ngoài và lộn vòng, đồng thời thu nhỏ dần cho gọn.
+            transform.SetParent(null, true);
+            _rb.isKinematic = false;
+            _rb.angularDamping = 0.6f;
+            _rb.maxAngularVelocity = 7f;
+            _rb.AddForce(Vector3.up * 2.5f + Random.onUnitSphere * 1.5f, ForceMode.Impulse);
+            _rb.AddTorque(Random.insideUnitSphere * 1.5f, ForceMode.Impulse);
+            StartCoroutine(ShrinkAndDestroy(0.35f));
+        }
+
+        private System.Collections.IEnumerator ShrinkAndDestroy(float duration)
+        {
+            Vector3 start = transform.localScale;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                transform.localScale = start * (1f - t / duration);
+                yield return null;
+            }
+            Destroy(gameObject);
+        }
+
         /// <summary>Bật/tắt nhìn xuyên (ScrewInput gọi khi người chơi nhấn giữ / thả tay trên mảnh).</summary>
         public void SetSeeThrough(bool on)
         {

@@ -9,7 +9,8 @@ namespace NutAway
     ///   1. Popup "Booster mới!": icon, tên, mô tả, tặng 1 lượt miễn phí. Game tạm dừng trong lúc popup mở.
     ///   2. Bấm "Thử ngay" → bàn tay chỉ vào nút booster kèm bong bóng "Bấm để dùng thử".
     ///      Xong khi người chơi dùng booster đó, hoặc sau 10 giây.
-    ///      Lúc này chưa dùng được (ví dụ Hộp phụ cần khay có ốc) thì chỉ nhắc khi nào nên dùng rồi tự tắt.
+    ///      Lúc này chưa dùng được (ví dụ Chổi cần khay có ốc) thì chỉ nhắc khi nào nên dùng rồi tự tắt.
+    ///      Hộp phụ không có nút: bàn tay chỉ vào hộp khoá trên hàng hộp.
     /// Mỗi booster chỉ giới thiệu một lần (Tutorials "intro_&lt;Booster&gt;"). Người chơi đã qua level đó từ trước thì bỏ qua.
     /// </summary>
     public class BoosterIntro : MonoBehaviour
@@ -98,8 +99,43 @@ namespace NutAway
             StartCoroutine(PointAtButton());
         }
 
+        /// <summary>
+        /// Hộp phụ không có nút ở thanh booster: bàn tay 3D chỉ vào hộp khoá đầu tiên trên hàng hộp.
+        /// Xong khi người chơi mở hộp, hoặc sau <see cref="TryTimeout"/> giây.
+        /// </summary>
+        private IEnumerator PointAtLockedBox()
+        {
+            var boxes = FindAnyObjectByType<BoxQueue>();
+            var box = boxes != null ? boxes.LockedBoxes.FirstOrDefault() : null;
+            var overlay = TutorialOverlay.For();
+            var pointer = WorldPointer.For();
+            if (box == null || overlay == null || pointer == null) { Destroy(this); yield break; }
+
+            const float BottomBubbleY = -560f;   // bong bóng ngay trên thanh booster, xa hàng hộp ở trên
+            if (!_controller.CanUse(_type))
+            {
+                overlay.Show($"{ShopCatalog.BoosterDescription(_type)}", bubbleY: BottomBubbleY, seconds: 4f);
+                pointer.PointAt(box.transform, 4f);
+                Destroy(this, 4f);
+                yield break;
+            }
+
+            overlay.Show("Chạm vào hộp có ổ khoá để mở!", bubbleY: BottomBubbleY);
+            pointer.PointAt(box.transform, TryTimeout);
+            _controller.Used += OnUsed;
+            float until = Time.unscaledTime + TryTimeout;
+            while (!_used && Time.unscaledTime < until && GameManager.Instance != null && GameManager.Instance.State == GameState.Playing)
+                yield return null;
+            _controller.Used -= OnUsed;
+            overlay.Hide();
+            pointer.Hide();
+            Destroy(this);
+        }
+
         private IEnumerator PointAtButton()
         {
+            if (_type == BoosterType.ExtraBox) { yield return PointAtLockedBox(); yield break; }
+
             var button = FindObjectsByType<BoosterButtonUI>(FindObjectsSortMode.None).FirstOrDefault(b => b.Type == _type);
             var overlay = TutorialOverlay.For();
             if (button == null || overlay == null) { Destroy(this); yield break; }

@@ -60,9 +60,9 @@ namespace NutAway
         [Header("Icon (sinh bằng Tools/Nut Away/Tạo icon)")]
         public Sprite coinIcon;
         public Sprite star;
-        [Tooltip("Bóng đèn: booster Gợi ý")]
-        public Sprite hintIcon;
-        [Tooltip("Bàn tay chỉ (Gợi ý, hướng dẫn). Đầu ngón trỏ ở khoảng (0.42, 0.9) của ảnh.")]
+        [Tooltip("Nam châm móng ngựa: booster Nam châm")]
+        public Sprite magnetIcon;
+        [Tooltip("Bàn tay chỉ (hướng dẫn). Đầu ngón trỏ ở khoảng (0.42, 0.9) của ảnh.")]
         public Sprite hand;
         [Tooltip("Ổ khoá: booster chưa mở")]
         public Sprite lockIcon;
@@ -70,6 +70,8 @@ namespace NutAway
         public Sprite hammerIcon;
         public Sprite slotIcon;
         public Sprite boxIcon;
+        [Tooltip("Chổi: booster Chổi")]
+        public Sprite broomIcon;
 
         /// <summary>Icon của một booster (null nếu chưa sinh icon).</summary>
         public Sprite BoosterIcon(BoosterType t) => t switch
@@ -77,7 +79,8 @@ namespace NutAway
             BoosterType.ExtraSlot => slotIcon,
             BoosterType.Hammer => hammerIcon,
             BoosterType.ExtraBox => boxIcon,
-            BoosterType.Hint => hintIcon,
+            BoosterType.Magnet => magnetIcon,
+            BoosterType.Broom => broomIcon,
             _ => null,
         };
 

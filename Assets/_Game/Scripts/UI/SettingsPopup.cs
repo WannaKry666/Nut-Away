@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,7 +5,8 @@ namespace NutAway
 {
     /// <summary>
     /// Popup Cài đặt dùng chung cho màn Home và màn chơi.
-    /// Bốn nút gạt: Nhạc nền, Âm thanh (SFX), Rung, VFX — đọc/ghi qua <see cref="Settings"/>.
+    /// Ba nút tròn có icon trên cùng một hàng: Âm thanh (gồm cả hiệu ứng hình ảnh VFX), Nhạc nền, Rung.
+    /// Đọc/ghi qua <see cref="Settings"/>.
     /// Khi <see cref="inGame"/> = true (màn chơi): mở popup thì game tạm dừng, và có thêm nút Chơi lại / Về Menu.
     ///
     /// Script này nằm trên một object LUÔN bật; phần hiển thị là <see cref="panel"/> (bật/tắt khi mở/đóng).
@@ -19,11 +19,10 @@ namespace NutAway
         [Tooltip("Bật ở màn chơi: tạm dừng khi mở, hiện nút Chơi lại / Về Menu.")]
         [SerializeField] private bool inGame;
 
-        [Header("Nút gạt (chữ con hiện BẬT/TẮT)")]
+        [Header("Nút tròn bật/tắt (con: Icon, Slash)")]
+        [SerializeField] private Button soundToggle;      // âm thanh + VFX
         [SerializeField] private Button musicToggle;
-        [SerializeField] private Button soundToggle;
         [SerializeField] private Button vibrationToggle;
-        [SerializeField] private Button vfxToggle;
 
         [Header("Nút khác")]
         [SerializeField] private Button openButton;     // nút bánh răng trên HUD
@@ -41,16 +40,15 @@ namespace NutAway
             panel.SetActive(false);
             if (inGameRow != null) inGameRow.SetActive(inGame);
 
-            // Mỗi nút gạt đảo giá trị tương ứng rồi vẽ lại.
+            // Mỗi nút đảo giá trị tương ứng rồi vẽ lại.
+            soundToggle.onClick.AddListener(() => { Settings.SetSoundAndVfx(!Settings.Sound); Refresh(); });
             musicToggle.onClick.AddListener(() => { Settings.Music = !Settings.Music; Refresh(); });
-            soundToggle.onClick.AddListener(() => { Settings.Sound = !Settings.Sound; Refresh(); });
             vibrationToggle.onClick.AddListener(() =>
             {
                 Settings.Vibration = !Settings.Vibration;
                 Refresh();
                 Haptics.Vibrate();   // vừa bật thì rung thử một cái
             });
-            vfxToggle.onClick.AddListener(() => { Settings.Vfx = !Settings.Vfx; Refresh(); });
 
             if (openButton != null) openButton.onClick.AddListener(Open);
             closeButton.onClick.AddListener(Close);
@@ -78,16 +76,21 @@ namespace NutAway
 
         private void Refresh()
         {
-            Paint(musicToggle, Settings.Music);
             Paint(soundToggle, Settings.Sound);
+            Paint(musicToggle, Settings.Music);
             Paint(vibrationToggle, Settings.Vibration);
-            Paint(vfxToggle, Settings.Vfx);
         }
 
-        private void Paint(Button toggle, bool on)
+        /// <summary>Bật: nền xanh, icon rõ. Tắt: nền xám, icon mờ, hiện gạch chéo.</summary>
+        private static void Paint(Button toggle, bool on)
         {
             toggle.image.color = on ? UITheme.Current.success : UITheme.Current.neutral;
-            toggle.GetComponentInChildren<TMP_Text>().text = on ? "BẬT" : "TẮT";
+
+            var icon = toggle.transform.Find("Icon");
+            if (icon != null) icon.GetComponent<Image>().color = new Color(1f, 1f, 1f, on ? 1f : 0.55f);
+
+            var slash = toggle.transform.Find("Slash");
+            if (slash != null) slash.gameObject.SetActive(!on);
         }
     }
 }

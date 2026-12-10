@@ -39,6 +39,16 @@ namespace NutAway
             set { SaveSystem.Data.vfxOn = value; Commit(); }
         }
 
+        /// <summary>
+        /// Nút "Âm thanh" trong Cài đặt: bật/tắt cùng lúc âm thanh (SFX) và hiệu ứng hình ảnh (VFX).
+        /// </summary>
+        public static void SetSoundAndVfx(bool on)
+        {
+            SaveSystem.Data.soundOn = on;
+            SaveSystem.Data.vfxOn = on;
+            Commit();
+        }
+
         private static void Commit()
         {
             SaveSystem.Save();

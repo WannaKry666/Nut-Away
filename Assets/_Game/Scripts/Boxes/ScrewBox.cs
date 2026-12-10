@@ -14,8 +14,9 @@ namespace NutAway
     ///
     /// Cấu trúc prefab:
     ///   ScrewBox (script này)
-    ///     └ Body   (hộp bo góc, tô đúng màu ốc)
-    ///     └ Base   (đế bo góc bên dưới, cùng màu nhưng tối hơn)
+    ///     └ Body   (khối vuông bo tròn, tô đúng màu ốc)
+    ///     └ Base   (khối tối màu lệch xuống phía sau, làm cạnh dưới dày)
+    ///     └ Panel  (ô vuông sáng màu ở mặt trước)
     ///     └ Slot0, Slot1, Slot2 (điểm đặt ốc, xếp tam giác 1 trên 2 dưới, mỗi điểm có một lỗ tròn có gờ)
     /// </summary>
     public class ScrewBox : MonoBehaviour
@@ -24,6 +25,8 @@ namespace NutAway
         [SerializeField] private Renderer bodyRenderer;
         [Tooltip("Đế hộp, tô cùng màu nhưng tối hơn (có thể để trống).")]
         [SerializeField] private Renderer baseRenderer;
+        [Tooltip("Ô vuông sáng màu ở mặt trước, chứa 3 lỗ ốc (có thể để trống).")]
+        [SerializeField] private Renderer panelRenderer;
         [SerializeField] private Transform[] slots = new Transform[3];
 
         private int _reserved;
@@ -47,6 +50,58 @@ namespace NutAway
             _reserved = 0;
             _arrived = 0;
             ApplyColor();
+        }
+
+        /// <summary>Hộp đang khoá (ô chưa mở): thân xám, không có lỗ ốc, ổ khoá ở mặt trước. Không nhận ốc.</summary>
+        public void SetupLocked()
+        {
+            _locked = true;
+            IsOpen = false;
+            _reserved = Capacity;   // chắc chắn không nhận ốc
+            Tint(bodyRenderer, new UnityEngine.Color(0.72f, 0.75f, 0.82f));
+            Tint(baseRenderer, new UnityEngine.Color(0.5f, 0.53f, 0.6f));
+            Tint(panelRenderer, new UnityEngine.Color(0.86f, 0.88f, 0.92f));
+            foreach (var s in slots) if (s != null) s.gameObject.SetActive(false);
+
+            var theme = UITheme.Current;
+            var sprite = theme != null ? theme.lockIcon : null;
+            if (sprite != null)
+            {
+                var icon = new GameObject("LockIcon", typeof(SpriteRenderer));
+                icon.transform.SetParent(transform, false);
+                // Mặt trước ô vuông nằm ở z ≈ -0.32; đặt nhích ra trước một chút để không bị lẫn vào mặt hộp.
+                // Ổ khoá nằm nửa trên, nửa dưới dành cho dòng chữ (giá / số lượt / "Lv X").
+                icon.transform.localPosition = new Vector3(0f, 0.11f, -0.34f);
+                float size = 0.36f / Mathf.Max(sprite.bounds.size.y, 0.01f);
+                icon.transform.localScale = Vector3.one * size;
+                icon.GetComponent<SpriteRenderer>().sprite = sprite;
+            }
+
+            // Dòng chữ dưới ổ khoá. TextMeshPro (bản 3D, không phải bản UI) để nằm ngay trên mặt hộp.
+            var label = new GameObject("LockLabel", typeof(RectTransform), typeof(TMPro.TextMeshPro));
+            label.transform.SetParent(transform, false);
+            label.transform.localPosition = new Vector3(0f, -0.17f, -0.35f);
+            _lockLabel = label.GetComponent<TMPro.TextMeshPro>();
+            _lockLabel.rectTransform.sizeDelta = new Vector2(0.62f, 0.24f);
+            _lockLabel.alignment = TMPro.TextAlignmentOptions.Center;
+            _lockLabel.enableAutoSizing = true;
+            _lockLabel.fontSizeMin = 0.5f;
+            _lockLabel.fontSizeMax = 6f;
+            _lockLabel.fontStyle = TMPro.FontStyles.Bold;
+            _lockLabel.color = new UnityEngine.Color(0.28f, 0.31f, 0.4f);
+            if (theme != null && theme.font != null) _lockLabel.font = theme.font;
+            _lockLabel.text = "";
+        }
+
+        private TMPro.TextMeshPro _lockLabel;
+
+        /// <summary>Hộp đang khoá (chưa mở bằng Hộp phụ).</summary>
+        public bool IsLocked => _locked;
+
+        /// <summary>Chữ dưới ổ khoá: số lượt Hộp phụ còn, giá xu, hoặc "Lv X" khi chưa tới level mở khoá.</summary>
+        public void SetLockLabel(string text)
+        {
+            if (_lockLabel != null && _lockLabel.text != text) _lockLabel.text = text;
         }
 
         /// <summary>Giữ trước một chỗ trống và trả về điểm để ốc bay tới.</summary>
@@ -73,11 +128,15 @@ namespace NutAway
         private void Awake() => ApplyColor();
         private void OnValidate() => ApplyColor();
 
+        private bool _locked;
+
         private void ApplyColor()
         {
+            if (_locked) return;
             // Thân hộp đúng màu ốc (kiểu đồ chơi: màu đậm, tươi). Ốc vẫn nổi vì nằm trong lỗ có gờ trắng.
             Tint(bodyRenderer, color.ToColor());
             Tint(baseRenderer, UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.black, 0.3f));
+            Tint(panelRenderer, UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.white, 0.78f));
         }
 
         private static void Tint(Renderer r, UnityEngine.Color c)

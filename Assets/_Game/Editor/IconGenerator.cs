@@ -28,12 +28,14 @@ namespace NutAway.EditorTools
             Save("icon_shop", Shop);
             Save("icon_coin", Coin);
             Save("icon_star", Star);
-            Save("icon_hint", Hint);
+            Save("icon_magnet", Magnet);
             Save("icon_hand", Hand);
             Save("icon_lock", Lock);
             Save("icon_hammer", Hammer);
             Save("icon_slot", SlotIcon);
             Save("icon_box", BoxIcon);
+            Save("icon_broom", Broom);
+            GenerateSettingsIcons();
 
             // Gắn icon vào UITheme để code lúc chạy (màn thắng) lấy được qua UITheme.Current.
             var theme = AssetDatabase.LoadAssetAtPath<UITheme>(ThemePath);
@@ -41,16 +43,25 @@ namespace NutAway.EditorTools
             {
                 theme.coinIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_coin.png");
                 theme.star = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_star.png");
-                theme.hintIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hint.png");
+                theme.magnetIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_magnet.png");
                 theme.hand = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hand.png");
                 theme.lockIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_lock.png");
                 theme.hammerIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_hammer.png");
                 theme.slotIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_slot.png");
                 theme.boxIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_box.png");
+                theme.broomIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/icon_broom.png");
                 EditorUtility.SetDirty(theme);
                 AssetDatabase.SaveAssets();
             }
             Debug.Log("Đã tạo icon trong " + Folder);
+        }
+
+        /// <summary>Icon trắng cho 3 nút tròn trong popup Cài đặt (đặt trên nền màu, không viền).</summary>
+        public static void GenerateSettingsIcons()
+        {
+            Save("icon_sound", Speaker);
+            Save("icon_music", MusicNote);
+            Save("icon_vibrate", Vibrate);
         }
 
         // ------------------------------------------------------------------
@@ -147,28 +158,37 @@ namespace NutAway.EditorTools
             return c;
         }
 
-        /// <summary>Bóng đèn vàng (booster Gợi ý): bầu kính tròn, cổ hẹp, đui xám có ren, vệt sáng.</summary>
-        private static Color Hint(Vector2 p)
+        /// <summary>
+        /// Nam châm móng ngựa (booster Nam châm): cung đỏ hình chữ "∩" với hai chân, đầu chân màu bạc,
+        /// nghiêng 30° cho có dáng; hai vệt tia hút nhỏ phía dưới.
+        /// </summary>
+        private static Color Magnet(Vector2 p)
         {
-            var yellow = new Color32(0xFF, 0xD6, 0x4A, 0xFF);
-            var light = new Color32(0xFF, 0xF2, 0xB0, 0xFF);
-            var grey = new Color32(0xB8, 0xC0, 0xD0, 0xFF);
-            var darkGrey = new Color32(0x8A, 0x94, 0xA8, 0xFF);
+            var red = new Color32(0xE8, 0x4A, 0x4A, 0xFF);
+            var redLight = new Color32(0xFF, 0x8A, 0x80, 0xFF);
+            var silver = new Color32(0xD8, 0xDE, 0xEA, 0xFF);
+            var spark = new Color32(0x4A, 0xA8, 0xFF, 0xFF);
+
+            var center = new Vector2(0.5f, 0.5f);
+            var q = center + Rotate(p - center, 30f);   // xoay toạ độ ngược chiều = xoay hình
 
             Color c = Color.clear;
-            // Đui đèn: 2 khấc ren + đáy tròn.
-            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.15f), new Vector2(0.07f, 0.04f), 0.03f), darkGrey);
-            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.25f), new Vector2(0.12f, 0.08f), 0.03f), grey);
-            c = Layer(c, p, Box(p, new Vector2(0.5f, 0.25f), new Vector2(0.12f, 0.012f), 0f), darkGrey, outlineWidth: 0f);
-            // Bầu kính: hình tròn hợp với khối thu hẹp dần xuống cổ.
-            float bulb = Mathf.Min(Circle(p, new Vector2(0.5f, 0.58f), 0.25f),
-                                   Box(p, new Vector2(0.5f, 0.38f), new Vector2(0.13f, 0.08f), 0.04f));
-            c = Layer(c, p, bulb, yellow);
-            // Dây tóc chữ "U" và vệt sáng.
-            float filament = Mathf.Abs(Circle(p, new Vector2(0.5f, 0.5f), 0.07f)) - 0.02f;
-            filament = Mathf.Max(filament, p.y - 0.5f);
-            c = Layer(c, p, filament, new Color32(0xE0, 0x9A, 0x1E, 0xFF), outlineWidth: 0f);
-            c = Layer(c, p, Circle(p, new Vector2(0.41f, 0.67f), 0.06f), light, outlineWidth: 0f);
+            // Tia hút: hai vạch ngắn dưới hai đầu chân (vẽ trước, không xoay theo nam châm cho gọn).
+            c = Layer(c, q, Box(q, new Vector2(0.3f, 0.1f), new Vector2(0.025f, 0.05f), 0.025f), spark, outlineWidth: 0f);
+            c = Layer(c, q, Box(q, new Vector2(0.7f, 0.1f), new Vector2(0.025f, 0.05f), 0.025f), spark, outlineWidth: 0f);
+
+            var arc = new Vector2(0.5f, 0.56f);
+            // Thân: nửa trên của vành khuyên + hai chân thẳng xuống.
+            float ring = Mathf.Max(Mathf.Abs(Circle(q, arc, 0.2f)) - 0.1f, arc.y - q.y);
+            float legs = Mathf.Min(Box(q, new Vector2(0.3f, 0.4f), new Vector2(0.1f, 0.16f), 0.01f),
+                                   Box(q, new Vector2(0.7f, 0.4f), new Vector2(0.1f, 0.16f), 0.01f));
+            c = Layer(c, q, Mathf.Min(ring, legs), red);
+            // Vệt sáng trên cung.
+            float shine = Mathf.Max(Mathf.Abs(Circle(q, arc, 0.2f)) - 0.025f, Mathf.Max(arc.y + 0.05f - q.y, q.x - 0.45f));
+            c = Layer(c, q, shine, redLight, outlineWidth: 0f);
+            // Đầu chân màu bạc.
+            c = Layer(c, q, Box(q, new Vector2(0.3f, 0.29f), new Vector2(0.1f, 0.05f), 0.01f), silver);
+            c = Layer(c, q, Box(q, new Vector2(0.7f, 0.29f), new Vector2(0.1f, 0.05f), 0.01f), silver);
             return c;
         }
 
@@ -228,6 +248,30 @@ namespace NutAway.EditorTools
             return c;
         }
 
+        /// <summary>Chổi rơm nghiêng: cán gỗ, đai đỏ, bó rơm vàng có các sợi (booster Chổi).</summary>
+        private static Color Broom(Vector2 p)
+        {
+            var wood = new Color32(0xD9, 0x8E, 0x4A, 0xFF);
+            var straw = new Color32(0xFF, 0xD1, 0x4F, 0xFF);
+            var strawDark = new Color32(0xD9, 0xA2, 0x2E, 0xFF);
+            var band = new Color32(0xF0, 0x55, 0x55, 0xFF);
+            // Vẽ chổi thẳng đứng rồi xoay toạ độ để chổi hiện nghiêng (giống icon Búa).
+            var q = Rotate(p - new Vector2(0.5f, 0.5f), 35f) + new Vector2(0.5f, 0.5f);
+            Color c = Color.clear;
+            c = Layer(c, q, Box(q, new Vector2(0.5f, 0.64f), new Vector2(0.04f, 0.27f), 0.04f), wood);
+            // Bó rơm: hình thang (rộng dần xuống dưới) = hộp có cạnh bên nghiêng theo độ cao.
+            float widen = Mathf.Clamp01((0.36f - q.y) / 0.26f) * 0.07f;
+            float head = Box(q, new Vector2(0.5f, 0.23f), new Vector2(0.14f + widen, 0.13f), 0.04f);
+            c = Layer(c, q, head, straw);
+            for (int i = -2; i <= 2; i++)
+            {
+                float x = 0.5f + i * 0.05f * (1f + (0.3f - q.y) * 2.2f);
+                c = Layer(c, q, Box(q, new Vector2(x, 0.18f), new Vector2(0.008f, 0.08f), 0.008f), strawDark, outlineWidth: 0f);
+            }
+            c = Layer(c, q, Box(q, new Vector2(0.5f, 0.35f), new Vector2(0.15f, 0.035f), 0.03f), band);
+            return c;
+        }
+
         /// <summary>Ô khay tròn có dấu "+" xanh lá (booster thêm ô khay).</summary>
         private static Color SlotIcon(Vector2 p)
         {
@@ -256,6 +300,51 @@ namespace NutAway.EditorTools
             c = Layer(c, p, Circle(p, new Vector2(0.37f, 0.4f), 0.07f), hole, outlineWidth: 0.02f);
             c = Layer(c, p, Circle(p, new Vector2(0.63f, 0.4f), 0.07f), hole, outlineWidth: 0.02f);
             return c;
+        }
+
+        /// <summary>Loa trắng: thân + loa hình thang, bên phải 2 vòng cung sóng âm.</summary>
+        private static Color Speaker(Vector2 p)
+        {
+            float body = Box(p, new Vector2(0.27f, 0.5f), new Vector2(0.08f, 0.1f), 0.025f);
+            // Loa hình thang: rộng dần từ x = 0.27 tới x = 0.5.
+            float t = Mathf.Clamp01((p.x - 0.27f) / 0.23f);
+            float cone = Mathf.Max(Mathf.Abs(p.y - 0.5f) - (0.1f + 0.15f * t), Mathf.Max(0.27f - p.x, p.x - 0.5f));
+            float sd = Mathf.Min(body, cone);
+
+            // Sóng: vành tròn quanh tâm loa, chỉ lấy phần bên phải trong góc ±45°.
+            Vector2 d = p - new Vector2(0.5f, 0.5f);
+            float angle = Mathf.Abs(Mathf.Atan2(d.y, d.x));
+            if (angle < 0.8f)
+                foreach (float radius in new[] { 0.15f, 0.27f })
+                    sd = Mathf.Min(sd, Mathf.Abs(d.magnitude - radius) - 0.035f);
+            return Fill(sd, Color.white);
+        }
+
+        /// <summary>Nốt nhạc đôi trắng: 2 đầu nốt tròn, 2 thân, 1 gạch nối nghiêng.</summary>
+        private static Color MusicNote(Vector2 p)
+        {
+            float sd = Mathf.Min(Circle(p, new Vector2(0.33f, 0.3f), 0.095f), Circle(p, new Vector2(0.69f, 0.38f), 0.095f));
+            sd = Mathf.Min(sd, Box(p, new Vector2(0.395f, 0.52f), new Vector2(0.03f, 0.22f), 0f));
+            sd = Mathf.Min(sd, Box(p, new Vector2(0.755f, 0.6f), new Vector2(0.03f, 0.22f), 0f));
+            // Gạch nối: dải nghiêng từ thân trái lên thân phải.
+            float yLow = 0.66f + (p.x - 0.365f) / 0.42f * 0.08f;
+            float beam = Mathf.Max(Mathf.Max(0.365f - p.x, p.x - 0.785f), Mathf.Max(yLow - p.y, p.y - yLow - 0.1f));
+            return Fill(Mathf.Min(sd, beam), Color.white);
+        }
+
+        /// <summary>Điện thoại trắng (khung + lỗ màn hình + nút home) với 2 vạch rung mỗi bên.</summary>
+        private static Color Vibrate(Vector2 p)
+        {
+            float outer = Box(p, new Vector2(0.5f, 0.5f), new Vector2(0.14f, 0.25f), 0.05f);
+            float screen = Box(p, new Vector2(0.5f, 0.53f), new Vector2(0.095f, 0.17f), 0.02f);
+            float home = Circle(p, new Vector2(0.5f, 0.3f), 0.025f);
+            float sd = Mathf.Max(outer, Mathf.Max(-screen, -home));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                sd = Mathf.Min(sd, Box(p, new Vector2(0.5f + side * 0.22f, 0.5f), new Vector2(0.022f, 0.12f), 0.022f));
+                sd = Mathf.Min(sd, Box(p, new Vector2(0.5f + side * 0.31f, 0.5f), new Vector2(0.022f, 0.07f), 0.022f));
+            }
+            return Fill(sd, Color.white);
         }
 
         private static Vector2 Rotate(Vector2 v, float degrees)

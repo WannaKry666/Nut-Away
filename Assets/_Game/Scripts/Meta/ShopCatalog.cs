@@ -13,19 +13,19 @@ namespace NutAway
         public List<ShopItem> items = new List<ShopItem>();
 
         [Tooltip("Giá mua 1 booster ngay trong màn chơi khi đã hết (theo thứ tự BoosterType).")]
-        public int[] boosterUnitPrice = { 60, 80, 100, 40 };
+        public int[] boosterUnitPrice = { 60, 80, 100, 60, 80 };
 
         /// <summary>Giá mua lẻ 1 booster. Asset cũ thiếu giá cho booster mới thì lấy giá mặc định.</summary>
         public int UnitPrice(BoosterType t)
         {
             int i = (int)t;
             if (boosterUnitPrice != null && i < boosterUnitPrice.Length) return boosterUnitPrice[i];
-            return t == BoosterType.Hint ? 40 : 80;
+            return 80;
         }
 
-        [Tooltip("Booster mở khoá ở level nào (số level tính từ 1, theo thứ tự BoosterType: Ô khay, Búa, Hộp phụ, Gợi ý). " +
+        [Tooltip("Booster mở khoá ở level nào (số level tính từ 1, theo thứ tự BoosterType: Ô khay, Búa, Hộp phụ, Nam châm, Chổi). " +
                  "Trước level đó nút booster bị khoá; tới đúng level đó thì có popup giới thiệu và được tặng 1 cái.")]
-        public int[] boosterUnlockLevel = { 7, 5, 9, 3 };
+        public int[] boosterUnlockLevel = { 7, 5, 9, 3, 11 };
 
         /// <summary>Level (từ 1) mở khoá booster. Asset cũ thiếu số cho booster mới thì coi như mở từ đầu.</summary>
         public int UnlockLevel(BoosterType t)
@@ -47,7 +47,8 @@ namespace NutAway
             BoosterType.ExtraSlot => "+1 Ô khay",
             BoosterType.Hammer => "Búa",
             BoosterType.ExtraBox => "Hộp phụ",
-            BoosterType.Hint => "Gợi ý",
+            BoosterType.Magnet => "Nam châm",
+            BoosterType.Broom => "Chổi",
             _ => t.ToString(),
         };
 
@@ -55,9 +56,10 @@ namespace NutAway
         public static string BoosterDescription(BoosterType t) => t switch
         {
             BoosterType.ExtraSlot => "Mở thêm 1 ô khay chờ. Dùng khi khay sắp đầy.",
-            BoosterType.Hammer => "Đập bay một con ốc dù nó đang bị mảnh khác che.",
-            BoosterType.ExtraBox => "Mở thêm một hộp cho màu đang cần nhất.",
-            BoosterType.Hint => "Chỉ ra con ốc nên tháo tiếp theo.",
+            BoosterType.Hammer => "Phá vỡ một khối đang che ốc. Ốc trên khối vẫn ở lại chỗ cũ.",
+            BoosterType.ExtraBox => "Chạm hộp có ổ khoá để mở thêm hộp, đúng màu đang cần nhất.",
+            BoosterType.Magnet => "Hút ốc cùng màu vào hộp bên trái cho tới khi đầy, kể cả ốc bị che.",
+            BoosterType.Broom => "Quét ốc trong khay vào giỏ. Ốc trong giỏ tự vào hộp cùng màu.",
             _ => "",
         };
 
@@ -67,8 +69,12 @@ namespace NutAway
         [Tooltip("Thưởng thêm nếu thắng mà không phải dùng khay chờ.")]
         public int noTrayBonus = 10;
 
-        public IEnumerable<ShopItem> Boosters => items.Where(i => i.type == ShopItemType.Booster);
-        public IEnumerable<ShopItem> Skins => items.Where(i => i.type == ShopItemType.Skin);
+        /// <summary>Các gói nạp tiền thật: gói xu trước, combo booster sau, mỗi nhóm theo giá tăng dần.</summary>
+        public IEnumerable<ShopItem> TopUps => items
+            .Where(i => i != null && i.IsRealMoney)
+            .OrderBy(i => i.type == ShopItemType.CoinPack ? 0 : 1)
+            .ThenBy(i => i.realPrice);
+        public IEnumerable<ShopItem> Skins => items.Where(i => i != null && i.type == ShopItemType.Skin);
 
         /// <summary>Skin đang dùng cho ốc hoặc ván. Chưa chọn skin nào thì lấy skin miễn phí đầu tiên.</summary>
         public ShopItem EquippedSkin(SkinTarget target)

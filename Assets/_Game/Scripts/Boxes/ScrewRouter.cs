@@ -17,12 +17,18 @@ namespace NutAway
         [SerializeField] private BoxQueue boxes;
         [SerializeField] private HoldingTray tray;
 
+        [Tooltip("Giỏ ở góc phải (booster Chổi): một khay phụ, không tính vào điều kiện thua.")]
+        [SerializeField] private HoldingTray basket;
+
         private int _flying;   // số ốc đang bay (tới hộp hoặc tới khay)
 
-        /// <summary>Booster Búa đang bật: lần chạm tiếp theo tháo được cả ốc bị che.</summary>
+        /// <summary>Hàng hộp (ScrewInput dùng để biết người chơi có chạm vào hộp khoá không).</summary>
+        public BoxQueue Boxes => boxes;
+
+        /// <summary>Booster Búa đang bật: lần chạm tiếp theo vào một khối sẽ phá vỡ khối đó.</summary>
         public bool HammerArmed { get; set; }
 
-        /// <summary>Phát ra khi Búa vừa được dùng để tháo một ốc bị che.</summary>
+        /// <summary>Phát ra khi Búa vừa phá vỡ một khối.</summary>
         public event System.Action HammerUsed;
 
         /// <summary>Một con ốc vừa được tháo khỏi vật thể (vào hộp hoặc khay).</summary>
@@ -31,7 +37,7 @@ namespace NutAway
         /// <summary>Một con ốc vừa được đưa vào khay chờ (hướng dẫn "khay chờ").</summary>
         public event System.Action<Screw> ScrewToTray;
 
-        /// <summary>Người chơi chạm vào ốc đang bị che (không có Búa) → ốc rung.</summary>
+        /// <summary>Người chơi chạm vào ốc đang bị che → ốc rung.</summary>
         public event System.Action<Screw> BlockedTap;
 
         /// <summary>Số ốc nhiều nhất từng nằm trong khay cùng lúc (dùng để tính thưởng).</summary>
@@ -61,16 +67,11 @@ namespace NutAway
         {
             if (screw.IsRemoved || screw.IsMoving) return;
 
-            bool usingHammer = false;
             if (screw.IsBlocked())
             {
-                if (!HammerArmed)
-                {
-                    screw.Shake();
-                    BlockedTap?.Invoke(screw);
-                    return;
-                }
-                usingHammer = true;
+                screw.Shake();
+                BlockedTap?.Invoke(screw);
+                return;
             }
 
             // Ưu tiên 1: có hộp cùng màu đang mở thì bay thẳng vào hộp.
@@ -79,7 +80,6 @@ namespace NutAway
             {
                 _flying++;
                 screw.Unscrew(box.Reserve(), () => { _flying--; box.NotifyArrived(); });
-                if (usingHammer) ConsumeHammer();
                 Unscrewed?.Invoke(screw);
                 return;
             }
@@ -91,7 +91,6 @@ namespace NutAway
                 MaxTrayUsed = Mathf.Max(MaxTrayUsed, tray.Count);
                 _flying++;
                 screw.Unscrew(slot, () => { _flying--; Sfx.Play(SfxType.Tray); FlushTray(); });
-                if (usingHammer) ConsumeHammer();
                 Unscrewed?.Invoke(screw);
                 ScrewToTray?.Invoke(screw);
                 return;
@@ -99,6 +98,75 @@ namespace NutAway
 
             // Khay đầy: không tháo được.
             screw.Shake();
+        }
+
+        /// <summary>
+        /// Búa đang bật và người chơi chạm vào mảnh <paramref name="piece"/>: phá vỡ mảnh đó.
+        /// Ốc trên mảnh ở lại chỗ cũ (gắn sang PuzzleObject). Trả về lỗi để hiện toast, hoặc null nếu đã phá.
+        /// </summary>
+        public string HammerPiece(Piece piece)
+        {
+            if (!HammerArmed || piece == null) return null;
+            if (!piece.CanShatter) return "Không phá được khối này";
+
+            var puzzle = FindAnyObjectByType<PuzzleObject>();
+            piece.Shatter(puzzle != null ? puzzle.transform : null);
+            ConsumeHammer();
+            return null;
+        }
+
+        /// <summary>
+        /// Booster Nam châm: hút ốc cùng màu vào <paramref name="box"/> cho tới khi hộp đầy.
+        /// Lấy ốc trong khay trước (dọn khay), rồi tới ốc trên vật thể: ốc tháo được trước, ốc bị che sau
+        /// (nam châm hút được cả ốc bị che). Trả về số ốc đã hút.
+        /// </summary>
+        public int Magnet(ScrewBox box)
+        {
+            int count = 0;
+            foreach (var screw in MagnetCandidates(box))
+            {
+                if (!box.CanAccept(screw.Color)) break;
+                _flying++;
+                if (screw.IsRemoved)
+                {
+                    // Ốc đang nằm trong khay hoặc trong giỏ (Release không làm gì nếu ốc không ở đó).
+                    tray.Release(screw);
+                    if (basket != null) basket.Release(screw);
+                    screw.MoveTo(box.Reserve(), () => { _flying--; box.NotifyArrived(); });
+                }
+                else
+                {
+                    screw.Unscrew(box.Reserve(), () => { _flying--; box.NotifyArrived(); });
+                    Unscrewed?.Invoke(screw);
+                }
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>Còn ốc nào cùng màu hộp để hút không (kiểm tra nhanh, không dò vật lý: nút booster hỏi liên tục).</summary>
+        public bool HasMagnetTarget(ScrewBox box)
+        {
+            if (box == null) return false;
+            foreach (var s in HeldScrews()) if (s.Color == box.Color && !s.IsMoving) return true;
+            foreach (var s in FindObjectsByType<Screw>(FindObjectsSortMode.None))
+                if (!s.IsRemoved && !s.IsMoving && s.Color == box.Color) return true;
+            return false;
+        }
+
+        /// <summary>Các ốc Nam châm sẽ hút cho hộp này, theo thứ tự ưu tiên (chưa giới hạn số lượng).</summary>
+        public System.Collections.Generic.IEnumerable<Screw> MagnetCandidates(ScrewBox box)
+        {
+            if (box == null) yield break;
+            foreach (var s in HeldScrews())
+                if (s.Color == box.Color && !s.IsMoving) yield return s;
+
+            var onBoard = new System.Collections.Generic.List<Screw>();
+            foreach (var s in FindObjectsByType<Screw>(FindObjectsSortMode.None))
+                if (!s.IsRemoved && !s.IsMoving && s.Color == box.Color) onBoard.Add(s);
+            // Ốc tháo được trước, ốc bị che sau.
+            onBoard.Sort((a, b) => a.IsBlocked().CompareTo(b.IsBlocked()));
+            foreach (var s in onBoard) yield return s;
         }
 
         private void ConsumeHammer()
@@ -112,20 +180,74 @@ namespace NutAway
 
         private void OnBoxOpened(ScrewBox box) => FlushTray();
 
-        /// <summary>Chuyển những ốc trong khay có hộp cùng màu đang mở sang hộp đó.</summary>
+        /// <summary>Các ốc đang nằm chờ: trong khay trước, rồi trong giỏ (Hộp phụ dùng để chọn màu).</summary>
+        public System.Collections.Generic.IEnumerable<Screw> HeldScrews()
+        {
+            foreach (var s in tray.GetScrews()) yield return s;
+            if (basket == null) yield break;
+            foreach (var s in basket.GetScrews()) yield return s;
+        }
+
+        /// <summary>Chuyển những ốc trong khay và trong giỏ có hộp cùng màu đang mở sang hộp đó.</summary>
         private void FlushTray()
         {
-            foreach (var screw in tray.GetScrews())
+            Flush(tray);
+            if (basket != null) Flush(basket);
+        }
+
+        private void Flush(HoldingTray holder)
+        {
+            foreach (var screw in holder.GetScrews())
             {
-                if (screw.IsMoving) continue;   // ốc còn đang bay tới khay
+                if (screw.IsMoving) continue;   // ốc còn đang bay tới khay / giỏ
 
                 var box = boxes.FindOpenBox(screw.Color);
                 if (box == null) continue;
 
-                tray.Release(screw);
+                holder.Release(screw);
                 _flying++;
                 screw.MoveTo(box.Reserve(), () => { _flying--; box.NotifyArrived(); });
             }
+        }
+
+        // ------- Booster Chổi: quét ốc trong khay vào giỏ -------
+
+        /// <summary>Số ốc Chổi sẽ quét: ốc đã nằm yên trong khay (ốc còn đang bay tới khay thì chưa quét).</summary>
+        private int SweepCount()
+        {
+            int n = 0;
+            foreach (var s in tray.GetScrews()) if (!s.IsMoving) n++;
+            return n;
+        }
+
+        /// <summary>Chổi dùng được: khay có ốc và giỏ còn đủ chỗ cho tất cả số ốc đó.</summary>
+        public bool CanSweep
+        {
+            get
+            {
+                if (basket == null) return false;
+                int n = SweepCount();
+                return n > 0 && basket.Capacity - basket.Count >= n;
+            }
+        }
+
+        /// <summary>Booster Chổi: mọi ốc nằm yên trong khay bay sang giỏ. Trả về số ốc đã quét.</summary>
+        public int Sweep()
+        {
+            if (!CanSweep) return 0;
+            int count = 0;
+            foreach (var screw in tray.GetScrews())
+            {
+                if (screw.IsMoving) continue;
+                var slot = basket.Reserve(screw);
+                if (slot == null) break;
+                tray.Release(screw);
+                _flying++;
+                // Tới giỏ rồi thì thử đổ vào hộp luôn (phòng khi vừa có hộp cùng màu mở ra trong lúc bay).
+                screw.MoveTo(slot, () => { _flying--; FlushTray(); });
+                count++;
+            }
+            return count;
         }
     }
 }
