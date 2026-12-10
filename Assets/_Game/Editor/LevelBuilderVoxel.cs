@@ -63,19 +63,35 @@ namespace NutAway.EditorTools
             var spec = VoxelSpecs[number - 1];
             string head = $"{number:00} | {model.name}";
 
-            // Thử nhiều cách đặt ốc (seed khác nhau) tới khi được một bản hợp lệ: mọi mảnh ≥ 2 ốc giữ, bóc lớp tháo được hết.
-            string lastError = "";
-            for (int attempt = 0; attempt < 40; attempt++)
+            var level = AutoScrews(model.ToPieces(), spec.screws, number * 977, piecePrefab, screwPrefab, out string error, out int attempt);
+            if (level == null) return $"{head} | LỖI ĐẶT ỐC: {error}";
+            return FinishLevel(head + $" (lần đặt ốc {attempt})", number, spec.colors, spec.tray, level, db, piecePrefab, screwPrefab, shapeOnly);
+        }
+
+        /// <summary>
+        /// Tự đặt khoảng <paramref name="target"/> ốc lên các mảnh voxel (cùng vị trí, không xoay: ô của mọi mảnh chung một lưới).
+        /// Thử nhiều seed tới khi được bản hợp lệ: hình không lỗi, mọi mảnh ≥ 2 ốc giữ, bóc lớp tháo được hết,
+        /// không ốc nào bị chính mảnh của nó che. Không sửa <paramref name="basePieces"/>.
+        /// Trả về LevelData tạm (người gọi tự huỷ) với ốc màu đỏ và boxOrder rỗng, hoặc null kèm lý do.
+        /// Dùng chung cho builder 20 màn và nút "Tự đặt ốc" của Level Editor.
+        /// </summary>
+        internal static LevelData AutoScrews(List<PieceData> basePieces, int target, int seedBase, Piece piecePrefab, Screw screwPrefab,
+                                             out string error, out int attemptUsed, int attempts = 40)
+        {
+            error = "";
+            attemptUsed = 0;
+            for (int attempt = 0; attempt < attempts; attempt++)
             {
-                var rng = new System.Random(number * 977 + attempt * 31);
-                var pieces = PlaceScrews(model, spec.screws, rng, out lastError);
+                var rng = new System.Random(seedBase + attempt * 31);
+                var pieces = PlaceScrews(basePieces.Select(ClonePiece).ToList(), target, rng, out error);
                 if (pieces == null) continue;
 
                 var level = ScriptableObject.CreateInstance<LevelData>();
+                level.hideFlags = HideFlags.HideAndDontSave;
                 level.pieces = pieces;
                 var problems = CheckGeometry(level);
                 if (problems.Count == 0) problems = CheckPhysical(level, piecePrefab, screwPrefab);
-                if (problems.Count > 0) { lastError = string.Join("; ", problems.Take(4)); UnityEngine.Object.DestroyImmediate(level); continue; }
+                if (problems.Count > 0) { error = string.Join("; ", problems.Take(4)); UnityEngine.Object.DestroyImmediate(level); continue; }
 
                 var g = LevelAnalysis.Analyze(level, piecePrefab, screwPrefab);
                 var weak = Enumerable.Range(0, pieces.Count).Where(p => g.pieceScrews[p] < 2).ToList();
@@ -83,16 +99,25 @@ namespace NutAway.EditorTools
                 var self = SelfCoveredScrews(g, level);
                 if (weak.Count > 0 || layer == null || self != null)
                 {
-                    lastError = weak.Count > 0 ? "mảnh < 2 ốc giữ: " + string.Join(", ", weak.Select(p => pieces[p].name))
-                              : self != null ? self
-                                             : "kẹt — " + DescribeStuck(g, level);
+                    error = weak.Count > 0 ? "mảnh < 2 ốc giữ: " + string.Join(", ", weak.Select(p => pieces[p].name))
+                          : self != null ? self
+                                         : "kẹt — " + DescribeStuck(g, level);
                     UnityEngine.Object.DestroyImmediate(level);
                     continue;
                 }
-                return FinishLevel(head + $" (lần đặt ốc {attempt + 1})", number, spec.colors, spec.tray, level, db, piecePrefab, screwPrefab, shapeOnly);
+                level.hideFlags = HideFlags.None;
+                attemptUsed = attempt + 1;
+                return level;
             }
-            return $"{head} | LỖI ĐẶT ỐC: {lastError}";
+            return null;
         }
+
+        /// <summary>Bản sao sâu của một mảnh, bỏ hết ốc (để đặt ốc lại từ đầu).</summary>
+        internal static PieceData ClonePiece(PieceData p) => new PieceData
+        {
+            name = p.name, shape = p.shape, position = p.position, rotation = p.rotation, size = p.size,
+            color = p.color, isCore = p.isCore, cells = new List<Vector3Int>(p.cells), screws = new List<ScrewData>(),
+        };
 
         // ====================================================================
         //  Tự đặt ốc
@@ -119,10 +144,9 @@ namespace NutAway.EditorTools
         ///    (khối cầu bán kính 0.18) chỉ quét đúng cột ô phía trước, nên tính chặn theo lưới ô là đủ.
         /// Trả về null nếu không đặt được (báo lý do qua <paramref name="error"/>).
         /// </summary>
-        private static List<PieceData> PlaceScrews(VoxelModel model, int target, System.Random rng, out string error)
+        private static List<PieceData> PlaceScrews(List<PieceData> pieces, int target, System.Random rng, out string error)
         {
             error = "";
-            var pieces = model.ToPieces();
             int P = pieces.Count;
             var occ = new Dictionary<Vector3Int, int>();
             for (int p = 0; p < P; p++)

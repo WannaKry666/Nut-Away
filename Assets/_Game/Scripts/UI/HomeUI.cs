@@ -17,7 +17,10 @@ namespace NutAway
 
         private void Start()
         {
-            playLabel.text = $"Chơi  Level {LevelProgress.CurrentIndex + 1}";
+            // LevelMap3D (Awake, chạy trước Start này) đã báo số level cho LevelProgress.
+            playLabel.text = LevelProgress.AllCompleted
+                ? $"Chơi lại  Level {LevelProgress.LevelCount}"
+                : $"Chơi  Level {LevelProgress.CurrentIndex + 1}";
             Music.Ensure();
         }
 

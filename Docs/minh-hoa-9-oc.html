@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Màn 9 ốc tương tác</title>
+<meta name="claude:search" content="Trang minh hoạ tương tác cho một màn chơi tháo ốc nhỏ gồm 9 ốc: một tấm ốp và một thanh ngang đè lên. Người xem tự tháo ốc, đổi cách tô màu và thứ tự hộp, hoặc để Solver chơi từng nước kèm lý do, và xem bảng Solver thử mọi thứ tự hộp. Giống một bàn chơi puzzle ốc vít kèm sổ ghi nước đi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: một món đồ chơi giải thích chính nó
+   IDEA bàn gỗ của game tháo ốc: tấm ốp, thanh ngang, hộp màu, khay 5 ô
+   PICTURE bàn 9 ốc vẽ lớn, bấm tháo được, thanh lủng lẳng và rơi thật
+   COLOUR nền gỗ ấm làm dải đầu, trắng bên dưới; đỏ, xanh, vàng là màu ốc
+   TYPE Baloo 2 cho tiêu đề và số, Be Vietnam Pro cho chữ
+   LAYOUT laptop: bàn bên trái, hộp + khay + nút bên phải; điện thoại: tiêu đề, bàn, hộp, nút */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161c);--ink:light-dark(#1d2126,#eef1f4);--mute:light-dark(#5a636e,#a3adb8);--wood:light-dark(#f2c88e,#3b2a19);--wood2:light-dark(#d9a25c,#5c4026);--line:light-dark(#e3e6ea,#2b323b);--surf:light-dark(#f5f6f8,#1a2028);--core:light-dark(#6d737a,#3a4048);--plate:light-dark(#e9edf1,#55606b);--bar:light-dark(#8d9aa7,#7b8996);--R:#e53935;--B:#1e88e5;--Y:#f6b400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);text-wrap:balance}
+h2{font-size:22px;margin-bottom:8px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 10px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--wood)}
+.top p{max-width:68ch;margin-top:10px}
+.stage-band{background:var(--wood);padding-top:0}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--bg);border-radius:18px;padding:16px;box-shadow:0 2px 0 var(--wood2)}
+.fig{position:relative;aspect-ratio:400/290;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{font-size:14px;color:var(--mute);margin:8px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.lab{font-weight:600;width:7.5em;flex:none}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--B);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--R);border-color:var(--R);color:#fff;font-weight:600}
+.dots{display:inline-flex;gap:4px;align-items:center}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px}
+#paintNote{font-size:14px;margin:-4px 0 10px;color:var(--mute)}
+#paintNote.bad{color:var(--R);font-weight:600}
+.side h2{font-size:18px;margin:4px 0 8px}
+.boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.box{border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--c) 18%,var(--bg));border:2px solid var(--c)}
+.box b{display:block;font-family:"Baloo 2",sans-serif;font-size:18px}
+.slots{display:flex;gap:6px;margin-top:4px}
+.slots i{width:22px;height:22px;border-radius:50%;border:2px dashed var(--c)}
+.slots i.on{background:var(--c);border-style:solid}
+.box.none{--c:var(--line);color:var(--mute)}
+.queue{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:8px 0 14px;min-height:22px}
+.tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:var(--surf);padding:8px;border-radius:14px}
+.tray i{aspect-ratio:1;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);display:grid;place-items:center}
+.tray i.on::after{content:"";width:60%;aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.status{margin:14px 0;padding:12px 14px;border-radius:14px;background:var(--surf)}
+.status strong{font-family:"Baloo 2",sans-serif;font-size:26px;display:block;line-height:1.1}
+.status.win{background:color-mix(in srgb,#2e9d4f 18%,var(--bg))}
+.status.lose{background:color-mix(in srgb,var(--R) 18%,var(--bg))}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+#bd .sc{cursor:pointer}
+#bd .sc .ring{fill:none;stroke:var(--ink);stroke-width:3;opacity:0}
+#bd .sc.free:hover .ring,#bd .sc.free:focus .ring{opacity:.7}
+#bd .sc.buried{opacity:.42;cursor:not-allowed}
+#bd .sc.buried .head{stroke-dasharray:4 3;stroke:var(--ink);stroke-width:2}
+#bd .head{stroke:rgba(0,0,0,.35);stroke-width:1.5}
+#bd .x{stroke:rgba(0,0,0,.55);stroke-width:3;stroke-linecap:round}
+#bd .lb{font:600 12px "Be Vietnam Pro",sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--plate);stroke-width:4px}
+#bd .tag{font:600 13px "Be Vietnam Pro",sans-serif;fill:var(--mute)}
+#bd .dep{font:800 12px "Baloo 2",sans-serif;fill:#fff;text-anchor:middle}
+#bd .hole{fill:light-dark(#9aa3ad,#2a3038)}
+#bd .falling{animation:fall .8s ease-in forwards}
+#bd .swinging{animation:swing .6s ease-out}
+@keyframes fall{to{transform:translateY(340px) rotate(25deg);opacity:0}}
+@keyframes swing{from{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#bd .falling,#bd .swinging{animation:none}#bd .falling{opacity:0}}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.cur td{background:var(--surf)}
+.hit{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--Y);color:#2a2000;font-size:13px;font-weight:600;white-space:nowrap}
+.res{white-space:nowrap}
+td button{min-height:36px;padding:0 10px}
+#log{margin:0;padding-left:22px;max-height:420px;overflow:auto;font-size:15px}
+#log li{margin-bottom:10px}
+#log small{display:block;color:var(--mute);font-size:13.5px}
+#log small.ev{color:var(--ink)}
+#log .end{list-style:none;margin-left:-22px;font-weight:600}
+.empty{color:var(--mute);font-size:14px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.three ol,.three ul{padding-left:20px;margin:6px 0}
+.three li{margin-bottom:6px}
+.b3{border-top:1px solid var(--line)}
+.note{font-size:14px;color:var(--mute);margin-top:6px}
+@media(max-width:900px){.stage,.two{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lab{width:100%}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Màn 9 ốc: chôn ốc, tô màu, xếp hộp</h1>
+  <p>Hình không đổi: tấm ốp 6 ốc, thanh ngang 3 ốc đè lên hàng dưới. Đổi cách tô màu hoặc thứ tự hộp là độ khó đổi theo. Bấm ốc sáng để tự tháo, hoặc để Solver chơi và đọc lý do từng nước.</p>
+</div></header>
+
+<main class="band stage-band"><div class="wrap stage">
+  <section class="card">
+    <div class="fig"><svg id="bd" viewBox="0 0 400 290" aria-label="Bàn chơi 9 ốc"></svg></div>
+    <div class="legend">Ốc mờ viền đứt đang bị thanh che. Thanh còn 1 ốc thì lủng lẳng và thôi che, hết ốc thì rơi.</div>
+    <div class="row"><span class="lab">Tô màu</span>
+      <button data-p="easy">Dễ</button><button data-p="hard">Khó</button><button data-p="mix">Trộn tầng</button><button id="bPaint">Tự tô</button>
+    </div>
+    <div id="paintNote"></div>
+    <div class="row"><span class="lab">Thứ tự hộp</span><span id="orders" class="row" style="margin:0"></span></div>
+    <label class="chk"><input type="checkbox" id="depth"> Hiện độ sâu (lượt bóc thứ mấy mới tháo được)</label>
+  </section>
+
+  <section class="card side" aria-live="polite">
+    <h2>Hộp đang mở</h2>
+    <div class="boxes" id="boxes"></div>
+    <div class="queue" id="queue"></div>
+    <h2>Khay (đầy 5 ô là thua)</h2>
+    <div class="tray" id="tray"></div>
+    <div class="status" id="status"></div>
+    <div class="btns">
+      <button class="go" id="bStep">Solver đi 1 nước</button>
+      <button id="bAuto">Solver chơi hết</button>
+      <button id="bReset">Chơi lại</button>
+    </div>
+  </section>
+</div></main>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>Solver thử cả 6 thứ tự hộp</h2>
+    <p>Với cách tô màu đang chọn, mỗi thứ tự được chơi thử 40 ván (chọn ngẫu nhiên giữa các nước ngang nhau) và lấy ván tệ nhất. Trong game thật có tới vài chục hộp nên không thử hết được; Solver xáo ngẫu nhiên tối đa 300 thứ tự và dừng ở thứ tự đầu tiên đạt đúng mục tiêu.</p>
+    <div class="row"><span class="lab">Mục tiêu khay</span>
+      <select id="target" aria-label="Số ô khay mục tiêu"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Thứ tự hộp</th><th>Kết quả 40 ván</th><th></th><th></th></tr></thead><tbody id="tbl"></tbody></table></div>
+  </div>
+  <div>
+    <h2>Nhật ký nước đi</h2>
+    <ol id="log"></ol>
+  </div>
+</div></section>
+
+<section class="band b3"><div class="wrap three">
+  <div>
+    <h3>Solver chọn ốc thế nào</h3>
+    <ol>
+      <li>Lấy các ốc <b>tự do</b>: chưa tháo, và mọi mảnh chặn nó đều đã lủng lẳng hoặc rơi. Không còn ốc nào là kẹt, thua.</li>
+      <li>Có ốc nào cùng màu một hộp đang mở? Chọn ngẫu nhiên một ốc trong số đó.</li>
+      <li>Không có thì buộc dùng khay: chọn ốc có màu mà hộp của nó tới <b>sớm nhất</b>.</li>
+      <li>Hộp đầy thì mở hộp kế tiếp; hộp mới mở hút ốc cùng màu đang nằm trong khay.</li>
+    </ol>
+  </div>
+  <div>
+    <h3>Chấm điểm một thứ tự</h3>
+    <p>Chơi nhiều ván với cùng thứ tự. Thua ván nào là loại. Thắng hết thì độ khó là <b>số ô khay lớn nhất</b> từng dùng ở ván tệ nhất.</p>
+    <p>Mục tiêu khay càng cao, màn càng căng: 4 nghĩa là chỉ còn dư 1 ô.</p>
+  </div>
+  <div>
+    <h3>Tô màu theo độ sâu</h3>
+    <p>Bật "Hiện độ sâu": ốc số 0 tháo được ngay, ốc số 1 phải đợi thanh lủng lẳng. Màn khó cho mỗi màu có ốc ở nhiều độ sâu, nên lúc đào xuống sẽ gặp ốc sai màu phải gửi vào khay.</p>
+    <p class="note">Thử: chọn "Khó", thứ tự Đỏ → Xanh → Vàng, bấm Solver chơi hết. Rồi đổi sang Vàng → Đỏ → Xanh.</p>
+  </div>
+</div></section>
+
+<script>
+{
+const IDS=['P1','P2','P3','P4','P5','P6','T1','T2','T3'];
+const POS={P1:[100,90],P2:[200,90],P3:[300,90],P4:[80,200],P5:[180,200],P6:[280,200],T1:[130,200],T2:[230,200],T3:[330,200]};
+const PIECE=id=>id[0]==='T'?'bar':'panel';
+const BLK={P4:['bar'],P5:['bar'],P6:['bar']};
+const NAME={R:'Đỏ',B:'Xanh',Y:'Vàng'};
+const PNAME={bar:'Thanh',panel:'Tấm ốp'};
+const PRE={easy:{R:['P1','P2','P3'],B:['T1','T2','T3'],Y:['P4','P5','P6']},hard:{R:['P1','P2','P4'],B:['P3','P5','P6'],Y:['T1','T2','T3']},mix:{R:['P1','T1','P4'],B:['P2','T2','P5'],Y:['P3','T3','P6']}};
+const PERMS=[['R','B','Y'],['R','Y','B'],['B','R','Y'],['B','Y','R'],['Y','R','B'],['Y','B','R']];
+const CAP=3,TRAY=5;
+const $=id=>document.getElementById(id);
+const dot=c=>`<i class="dot" style="--c:var(--${c})"></i>`;
+const dots=o=>`<span class="dots" aria-label="${o.map(c=>NAME[c]).join(' rồi ')}">${o.map(dot).join('')}</span>`;
+const rng=seed=>{let s=seed%2147483646+1;return n=>{s=s*16807%2147483647;return s%n}};
+
+let col={},ord=['R','B','Y'],preset='hard',paint=false,showDepth=false,g,log=[],timer=null,live=rng(Date.now()%100000);
+
+function setPreset(k){preset=k;col={};for(const c in PRE[k])for(const id of PRE[k][c])col[id]=c}
+function counts(){const n={R:0,B:0,Y:0};IDS.forEach(i=>n[col[i]]++);return n}
+function valid(){const n=counts();return n.R===3&&n.B===3&&n.Y===3}
+
+// ----- Luật chơi (giống LevelAnalysis.Simulate) -----
+function mk(o){const s={rem:{},left:{panel:6,bar:3},box:[null,null],q:0,tray:[],max:0,st:'play',ev:[],fresh:{}};fill(s,0,o);fill(s,1,o);s.ev=[];return s}
+function fill(s,i,o){
+  if(s.q>=o.length){s.box[i]=null;return}
+  const c=o[s.q++];let n=0;
+  for(let k=s.tray.length-1;k>=0&&n<CAP;k--)if(s.tray[k]===c){s.tray.splice(k,1);n++}
+  s.box[i]={c,n};
+  s.ev.push(`Mở hộp ${NAME[c]}`+(n?`, hút ${n} ốc ${NAME[c]} từ khay sang`:''));
+  if(n>=CAP){s.ev.push(`Hộp ${NAME[c]} đầy ngay, đóng lại`);fill(s,i,o)}
+}
+const gone=(s,p)=>s.left[p]<=1;
+const free=(s,id)=>!s.rem[id]&&(BLK[id]||[]).every(p=>gone(s,p));
+const openFor=(s,c)=>s.box.findIndex(b=>b&&b.c===c&&b.n<CAP);
+function step(s,id,cl,o){
+  s.ev=[];s.fresh={};s.rem[id]=1;
+  const p=PIECE(id),was=gone(s,p);s.left[p]--;
+  if(!was&&s.left[p]===1){s.ev.push(`${PNAME[p]} còn 1 ốc: lủng lẳng, thôi che`);s.fresh[p]='swing'}
+  if(s.left[p]===0){s.ev.push(`${PNAME[p]} hết ốc: rơi`);s.fresh[p]='fall'}
+  const c=cl[id],i=openFor(s,c);let dest;
+  if(i>=0){
+    s.box[i].n++;dest=`hộp ${NAME[c]} (${s.box[i].n}/3)`;
+    if(s.box[i].n===CAP){s.ev.push(`Hộp ${NAME[c]} đầy, đóng lại`);fill(s,i,o)}
+  }else{
+    s.tray.push(c);s.max=Math.max(s.max,s.tray.length);
+    dest=`khay (${s.tray.length}/5), vì chưa có hộp ${NAME[c]} mở`;
+    if(s.tray.length>=TRAY){s.st='lose';s.why='Khay đầy 5 ô'}
+  }
+  if(s.st==='play'){
+    if(IDS.every(x=>s.rem[x]))s.st='win';
+    else if(!IDS.some(x=>free(s,x))){s.st='lose';s.why='Kẹt: không còn ốc nào tháo được'}
+  }
+  return dest;
+}
+function pick(s,cl,o,rnd){
+  const fr=IDS.filter(x=>free(s,x));
+  const d=fr.filter(x=>openFor(s,cl[x])>=0);
+  if(d.length){const id=d[rnd(d.length)];return{id,why:`Có ${d.length} ốc vào thẳng hộp đang mở (${d.join(', ')}), chọn ngẫu nhiên ${id}.`}}
+  const wait=x=>{for(let k=s.q;k<o.length;k++)if(o[k]===cl[x])return k-s.q;return 99};
+  const best=Math.min(...fr.map(wait)),ties=fr.filter(x=>wait(x)===best),id=ties[rnd(ties.length)];
+  return{id,why:`Không ốc tự do nào (${fr.join(', ')}) vào thẳng hộp, buộc dùng khay. Chọn màu có hộp tới sớm nhất: ${NAME[cl[id]]} (${best===0?'hộp kế tiếp':'sau '+best+' hộp'}).`};
+}
+function evaluate(cl,o,runs=40,seed=7){
+  const rnd=rng(seed);let max=0;
+  for(let r=0;r<runs;r++){
+    const s=mk(o);
+    while(s.st==='play'){const p=pick(s,cl,o,rnd);step(s,p.id,cl,o)}
+    if(s.st==='lose')return{won:false,max:s.max,why:s.why};
+    max=Math.max(max,s.max);
+  }
+  return{won:true,max};
+}
+function peel(){
+  const s={rem:{},left:{panel:6,bar:3}},d={};let r=0;
+  while(IDS.some(x=>!s.rem[x])){
+    const fr=IDS.filter(x=>free(s,x));if(!fr.length)break;
+    fr.forEach(x=>{d[x]=r});fr.forEach(x=>{s.rem[x]=1;s.left[PIECE(x)]--});r++;
+  }
+  return d;
+}
+
+// ----- Vẽ -----
+function screw(id,cls){
+  const[x,y]=POS[id];
+  if(g.rem[id]&&!paint)return`<circle class="hole" cx="${x}" cy="${y}" r="6"/>`;
+  const dep=showDepth?peel()[id]:null;
+  const label=`${id}, màu ${NAME[col[id]]}`+(cls==='buried'?', đang bị che':'');
+  return`<g class="sc ${cls}" data-id="${id}" transform="translate(${x} ${y})" ${cls==='buried'&&!paint?'':'tabindex="0" role="button"'} aria-label="${label}">
+    <circle class="ring" r="21"/><circle class="head" r="16" fill="var(--${col[id]})"/><path class="x" d="M-6 0H6M0-6V6"/>
+    <text class="lb" y="33">${id}</text>
+    ${dep!=null?`<circle r="9" cx="14" cy="-14" fill="var(--ink)"/><text class="dep" x="14" y="-10">${dep}</text>`:''}</g>`;
+}
+function pieceAttr(p){
+  const left=g.left[p];
+  if(paint||left>1)return'';
+  if(left===0)return g.fresh[p]==='fall'?' class="falling"':' style="display:none"';
+  const rest=IDS.find(x=>PIECE(x)===p&&!g.rem[x]);const[x,y]=POS[rest];
+  const ang=p==='bar'?24:12;
+  return` style="transform-origin:${x}px ${y}px;transform:rotate(${ang}deg);opacity:.8"${g.fresh[p]==='swing'?' class="swinging"':''}`;
+}
+function drawBoard(){
+  const blocked=id=>!paint&&!g.rem[id]&&!free(g,id);
+  const st=id=>paint?'free':(free(g,id)&&g.st==='play'?'free':(blocked(id)?'buried':'idle'));
+  // Ốc nằm dưới thanh: vẽ đè lên thanh (mờ) để thấy vị trí; lúc tô màu thì vẽ rõ để bấm được.
+  const over=id=>['P4','P5','P6'].includes(id)&&(paint||blocked(id));
+  const panelIds=['P1','P2','P3','P4','P5','P6'].filter(id=>!over(id));
+  const under=['P4','P5','P6'].filter(over);
+  $('bd').innerHTML=`
+  <rect x="20" y="20" width="360" height="252" rx="16" fill="var(--core)"/>
+  <text class="tag" x="200" y="264" text-anchor="middle" style="fill:#fff">Lõi (không tháo được)</text>
+  <g${pieceAttr('panel')}><rect x="40" y="38" width="320" height="214" rx="12" fill="var(--plate)" stroke="rgba(0,0,0,.18)"/>
+    <text class="tag" x="52" y="58">Tấm ốp · 6 ốc</text>${panelIds.map(id=>screw(id,st(id))).join('')}</g>
+  <g${pieceAttr('bar')}><rect x="50" y="172" width="312" height="56" rx="12" fill="var(--bar)" stroke="rgba(0,0,0,.25)"/>
+    <text class="tag" x="356" y="166" text-anchor="end">Thanh · 3 ốc</text>${['T1','T2','T3'].map(id=>screw(id,st(id))).join('')}</g>
+  ${under.map(id=>screw(id,paint?'free':'buried')).join('')}`;
+  g.fresh={};
+}
+function drawSide(){
+  $('boxes').innerHTML=g.box.map(b=>b?`<div class="box" style="--c:var(--${b.c})"><b>${NAME[b.c]}</b><div class="slots">${[0,1,2].map(k=>`<i class="${k<b.n?'on':''}"></i>`).join('')}</div></div>`:`<div class="box none"><b>Hết hộp</b><div class="slots"></div></div>`).join('');
+  const rest=ord.slice(g.q);
+  $('queue').innerHTML=rest.length?`Sắp tới: ${rest.map(dot).join('')} <span>${rest.map(c=>NAME[c]).join(', ')}</span>`:'Không còn hộp chờ';
+  $('tray').innerHTML=[0,1,2,3,4].map(k=>g.tray[k]?`<i class="on" style="--c:var(--${g.tray[k]})"></i>`:'<i></i>').join('');
+  const s=$('status');s.className='status '+(g.st==='play'?'':g.st);
+  s.innerHTML=paint?'<strong>Đang tô màu</strong>Bấm ốc để đổi màu. Mỗi màu phải đúng 3 ốc.'
+    :g.st==='win'?`<strong>Thắng</strong>Khay dùng nhiều nhất: ${g.max} ô.`
+    :g.st==='lose'?`<strong>Thua</strong>${g.why}. Khay dùng nhiều nhất: ${g.max} ô.`
+    :`<strong>Khay đang dùng ${g.tray.length}/5</strong>Nhiều nhất từ đầu ván: ${g.max} ô.`;
+  const playable=!paint&&valid()&&g.st==='play';
+  $('bStep').disabled=!playable;$('bAuto').disabled=!playable&&!timer;
+  $('bAuto').textContent=timer?'Dừng':'Solver chơi hết';
+}
+function drawControls(){
+  document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',String(!paint&&preset===b.dataset.p)));
+  $('bPaint').setAttribute('aria-pressed',String(paint));
+  $('bPaint').textContent=paint?'Xong tô':'Tự tô';
+  $('orders').innerHTML=PERMS.map((o,i)=>`<button data-o="${i}" aria-pressed="${o.join('')===ord.join('')}">${dots(o)}</button>`).join('');
+  const n=counts(),ok=valid(),note=$('paintNote');
+  note.className=ok?'':'bad';
+  note.innerHTML=(paint||!ok)?`Đỏ ${n.R} · Xanh ${n.B} · Vàng ${n.Y}${ok?'':'. Mỗi màu cần đúng 3 ốc thì mới chơi được.'}`:'';
+}
+function drawTable(){
+  const t=+$('target').value;
+  if(!valid()){$('tbl').innerHTML='<tr><td colspan="4" class="empty">Tô đủ mỗi màu 3 ốc để Solver chạy.</td></tr>';return}
+  $('tbl').innerHTML=PERMS.map((o,i)=>{const r=evaluate(col,o);const cur=o.join('')===ord.join('');
+    return`<tr class="${cur?'cur':''}"><td>${dots(o)} <span>${o.map(c=>NAME[c]).join(' → ')}</span></td>
+    <td class="res">${r.won?`Thắng, khay tối đa ${r.max}`:`Thua (${r.why.split(':')[0]})`}</td>
+    <td>${r.won&&r.max===t?'<span class="hit">đúng mục tiêu</span>':''}</td>
+    <td><button data-o="${i}" ${cur?'disabled':''}>${cur?'Đang dùng':'Dùng'}</button></td></tr>`}).join('');
+}
+function drawLog(){
+  const el=$('log');
+  if(!log.length){el.innerHTML='<li class="end empty">Chưa có nước nào. Bấm một ốc sáng hoặc nút Solver.</li>';return}
+  el.innerHTML=log.map(e=>e.end?`<li class="end">${e.end}</li>`:`<li><b>${e.who}</b> tháo ${dot(e.c)} ${e.id} → ${e.dest}${e.why?`<small>${e.why}</small>`:''}${e.ev.map(x=>`<small class="ev">${x}</small>`).join('')}</li>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function render(full){drawBoard();drawSide();drawControls();drawLog();if(full)drawTable()}
+
+// ----- Thao tác -----
+function stop(){if(timer){clearInterval(timer);timer=null}}
+function reset(){stop();g=mk(ord);log=[];render(true)}
+function doMove(id,who,why){
+  const c=col[id],dest=step(g,id,col,ord);
+  log.push({who,id,c,dest,why,ev:g.ev.slice()});
+  if(g.st!=='play'){stop();log.push({end:g.st==='win'?`Thắng. Khay dùng nhiều nhất: ${g.max} ô.`:`Thua: ${g.why}.`})}
+  render(false);
+}
+function solverStep(){if(g.st!=='play'||!valid())return stop();const p=pick(g,col,ord,live);doMove(p.id,'Solver',p.why)}
+function onScrew(id){
+  if(paint){col[id]={R:'B',B:'Y',Y:'R'}[col[id]];preset='custom';g=mk(ord);log=[];render(true);return}
+  if(g.st!=='play'||!valid()||!free(g,id))return;
+  stop();doMove(id,'Bạn','');
+}
+$('bd').addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(t)onScrew(t.dataset.id)});
+$('bd').addEventListener('keydown',e=>{const t=e.target.closest('[data-id]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onScrew(t.dataset.id)}});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{paint=false;setPreset(b.dataset.p);reset()}));
+$('bPaint').addEventListener('click',()=>{paint=!paint;reset()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){ord=PERMS[+b.dataset.o].slice();reset()}});
+$('depth').addEventListener('change',e=>{showDepth=e.target.checked;drawBoard()});
+$('target').addEventListener('change',drawTable);
+$('bStep').addEventListener('click',()=>{stop();solverStep()});
+$('bAuto').addEventListener('click',()=>{if(timer){stop();drawSide();return}timer=setInterval(solverStep,750);solverStep()});
+$('bReset').addEventListener('click',reset);
+
+setPreset('hard');reset();
+}
+</script>
+</body>
+</html>

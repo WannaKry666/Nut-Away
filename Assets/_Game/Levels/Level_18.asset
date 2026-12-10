@@ -15,7 +15,7 @@ MonoBehaviour:
   pieces:
   - name: Tuong
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 4.5, y: 2, z: 1.5}
     color: {r: 0.6039216, g: 0.6392157, b: 0.68235296, a: 1}
@@ -162,7 +162,7 @@ MonoBehaviour:
     - {x: 4, y: 3, z: 1}
   - name: ThapTrai
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1, y: 3, z: 2}
     color: {r: 0.7176471, g: 0.74509805, b: 0.78431374, a: 1}
@@ -234,7 +234,7 @@ MonoBehaviour:
     - {x: -5, y: 5, z: 1}
   - name: ThapPhai
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1, y: 3, z: 2}
     color: {r: 0.7176471, g: 0.74509805, b: 0.78431374, a: 1}
@@ -306,7 +306,7 @@ MonoBehaviour:
     - {x: 6, y: 5, z: 1}
   - name: MaiTrai
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1, y: 1, z: 2}
     color: {r: 0.23921569, g: 0.49019608, b: 0.8784314, a: 1}
@@ -342,7 +342,7 @@ MonoBehaviour:
     - {x: -5, y: 6, z: 1}
   - name: MaiPhai
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1, y: 1, z: 2}
     color: {r: 0.23921569, g: 0.49019608, b: 0.8784314, a: 1}
@@ -381,7 +381,7 @@ MonoBehaviour:
     - {x: 6, y: 6, z: 1}
   - name: Cong
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1.5, y: 1.5, z: 0.5}
     color: {r: 0.627451, g: 0.38431373, b: 0.1764706, a: 1}
@@ -405,7 +405,7 @@ MonoBehaviour:
     - {x: 1, y: 2, z: -2}
   - name: VomCong
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 2.5, y: 0.5, z: 0.5}
     color: {r: 0.22745098, g: 0.22745098, b: 0.28235295, a: 1}
@@ -425,7 +425,7 @@ MonoBehaviour:
     - {x: 2, y: 3, z: -2}
   - name: ThapGiua
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1.5, y: 1.5, z: 1.5}
     color: {r: 0.7176471, g: 0.74509805, b: 0.78431374, a: 1}
@@ -473,7 +473,7 @@ MonoBehaviour:
     - {x: 1, y: 6, z: 1}
   - name: Co
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 1, y: 1, z: 0.5}
     color: {r: 0.9098039, g: 0.27058825, b: 0.23529412, a: 1}
@@ -491,7 +491,7 @@ MonoBehaviour:
     - {x: 1, y: 8, z: 0}
   - name: RangCuaTrai
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 0.5, y: 0.5, z: 1.5}
     color: {r: 0.6039216, g: 0.6392157, b: 0.68235296, a: 1}
@@ -509,7 +509,7 @@ MonoBehaviour:
     - {x: -3, y: 4, z: 1}
   - name: RangCuaPhai
     shape: 7
-    position: {x: -0, y: -2, z: 0.25}
+    position: {x: 0, y: -2, z: 0.25}
     rotation: {x: 0, y: 0, z: 0}
     size: {x: 0.5, y: 0.5, z: 1.5}
     color: {r: 0.6039216, g: 0.6392157, b: 0.68235296, a: 1}

@@ -58,6 +58,7 @@ namespace NutAway
         private void Awake()
         {
             Instance = this;
+            LevelProgress.SetLevelCount(database.levels.Count);
 
             // Dựng level ngay trong Awake để các script khác (ObjectRotator căn camera, BoosterController...)
             // thấy vật thể đã có sẵn khi tới lượt Start của chúng.
@@ -175,6 +176,8 @@ namespace NutAway
         public void NextLevel()
         {
             // Level mới đã được mở khoá lúc thắng (LevelProgress.Complete), ở đây chỉ chọn chơi level kế tiếp.
+            // Vừa thắng level cuối thì không còn level sau: về Home (bản đồ hiện mọi level đã xong).
+            if (LevelProgress.TestLevel == null && LevelProgress.IsLast(CurrentIndex)) { GoHome(); return; }
             if (LevelProgress.TestLevel == null) LevelProgress.PlayIndex = CurrentIndex + 1;
             Restart();
         }

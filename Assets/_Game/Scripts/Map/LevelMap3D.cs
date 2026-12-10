@@ -24,7 +24,6 @@ namespace NutAway
         [SerializeField] private float amplitude = 2.2f;   // độ lệch trái/phải của đường
         [SerializeField] private float frequency = 0.75f;  // đường uốn nhanh hay chậm
         [SerializeField] private float pathWidth = 2.4f;
-        [SerializeField] private int lockedAhead = 4;      // vẽ thêm vài level khoá phía trước
         [SerializeField] private int seed = 2024;
 
         [Header("Màu")]
@@ -61,8 +60,10 @@ namespace NutAway
 
         private void Build()
         {
+            // Bản đồ chỉ có đúng số level trong LevelDatabase. CurrentIndex == count nghĩa là đã xong hết.
+            int count = database.levels.Count;
+            LevelProgress.SetLevelCount(count);
             CurrentIndex = LevelProgress.CurrentIndex;
-            int count = Mathf.Max(database.levels.Count, CurrentIndex + 1) + lockedAhead;
             var rng = new System.Random(seed);
 
             BuildGround(count);

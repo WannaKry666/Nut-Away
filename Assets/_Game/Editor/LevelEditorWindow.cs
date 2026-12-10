@@ -17,7 +17,7 @@ namespace NutAway.EditorTools
     ///   - Hộp + Kiểm tra: dùng LevelAnalysis để chạy Solver và tự sinh thứ tự hộp.
     /// Mọi thao tác đều có Undo (Ctrl+Z).
     /// </summary>
-    public class LevelEditorWindow : EditorWindow
+    public partial class LevelEditorWindow : EditorWindow
     {
         private const float PieceSnap = 0.25f;     // lưới vị trí mảnh
         private const float AngleSnap = 15f;       // bước góc xoay mảnh
@@ -61,6 +61,7 @@ namespace NutAway.EditorTools
             SceneView.duringSceneGui += OnSceneGUI;
             Undo.undoRedoPerformed += OnUndoRedo;
             Selection.selectionChanged += Repaint;
+            RegisterShortcuts();
         }
 
         private void OnDisable()
@@ -68,6 +69,7 @@ namespace NutAway.EditorTools
             SceneView.duringSceneGui -= OnSceneGUI;
             Undo.undoRedoPerformed -= OnUndoRedo;
             Selection.selectionChanged -= Repaint;
+            UnregisterShortcuts();
             Tools.hidden = false;
         }
 
@@ -121,6 +123,8 @@ namespace NutAway.EditorTools
             }
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            DrawLevelList();
+            Separator();
             DrawLevelSection();
             if (_level != null)
             {
@@ -169,10 +173,11 @@ namespace NutAway.EditorTools
                 using (new EditorGUI.DisabledScope(_level == null))
                 {
                     if (GUILayout.Button("Nạp lại từ file") && ConfirmLeave(false)) LoadIntoScene();
-                    if (GUILayout.Button("Lưu")) SaveFromScene();
+                    if (GUILayout.Button(new GUIContent("Lưu", "Phím tắt Ctrl+S"))) SaveFromScene();
                     if (GUILayout.Button("Test Play")) TestPlay();
                 }
             }
+            DrawLevelManageButtons();
             if (_level != null && HasUnsavedChanges())
                 EditorGUILayout.HelpBox("Scene có thay đổi chưa lưu vào file level.", MessageType.None);
         }
@@ -227,6 +232,7 @@ namespace NutAway.EditorTools
                 if (GUILayout.Button("Nhân bản")) DuplicatePieces(selected);
                 if (GUILayout.Button("Xoá")) DeletePieces(selected);
             }
+            DrawPieceTransformButtons(selected);
             EditorGUILayout.HelpBox("Di chuyển/xoay mảnh bằng gizmo của Unity (phím W / E). Giữ Alt + kéo chuột trái để xoay góc nhìn.", MessageType.None);
         }
 
@@ -283,14 +289,16 @@ namespace NutAway.EditorTools
                 for (int i = 0; i < Palette.Length; i++)
                     if (ColorButton(Palette[i], i == _newColor)) _newColor = i;
             }
+            DrawModelLoader();
             if (GUILayout.Button("Mảnh voxel mới (1 ô tại tâm Scene view)")) AddVoxelPiece();
 
-            bool on = GUILayout.Toggle(_voxelMode, _voxelMode ? "Đang vẽ voxel (bấm để tắt)" : "Bật chế độ vẽ voxel", "Button", GUILayout.Height(24));
+            bool on = GUILayout.Toggle(_voxelMode, _voxelMode ? "Đang vẽ voxel (bấm để tắt) — phím B" : "Bật chế độ vẽ voxel — phím B", "Button", GUILayout.Height(24));
             if (on != _voxelMode) { _voxelMode = on; if (on) _placeMode = false; SceneView.RepaintAll(); }
+            if (_voxelMode) DrawVoxelToolbar();
             bool mirror = EditorGUILayout.Toggle(new GUIContent("Đối xứng X", "Vẽ một bên, ô đối xứng qua mặt x = 0 (local của mảnh) tự thêm/xoá theo."), _mirrorX);
             if (mirror != _mirrorX) { _mirrorX = mirror; SceneView.RepaintAll(); }
 
-            if (_voxelMode)
+            if (_voxelMode && _voxelTool == VoxelTool.Edit)
             {
                 var target = VoxelTarget();
                 EditorGUILayout.HelpBox(target == null
@@ -406,6 +414,9 @@ namespace NutAway.EditorTools
 
         private void HandleVoxelScene(SceneView view, Event e)
         {
+            if (HandleShiftKeys(e)) return;
+            if (_voxelTool == VoxelTool.Paint) { HandlePaintScene(view, e); return; }
+            if (_voxelTool == VoxelTool.Select) { HandleSelectScene(view, e); return; }
             var target = VoxelTarget();
             if (target == null) return;
 
@@ -469,7 +480,8 @@ namespace NutAway.EditorTools
         private void DrawScrewSection()
         {
             EditorGUILayout.LabelField("Ốc", EditorStyles.boldLabel);
-            bool place = GUILayout.Toggle(_placeMode, _placeMode ? "Đang đặt ốc (bấm để tắt)" : "Bật chế độ đặt ốc", "Button", GUILayout.Height(24));
+            DrawAutoScrews();
+            bool place = GUILayout.Toggle(_placeMode, _placeMode ? "Đang đặt ốc (bấm để tắt) — phím N" : "Bật chế độ đặt ốc — phím N", "Button", GUILayout.Height(24));
             if (place != _placeMode) { _placeMode = place; if (place) _voxelMode = false; SceneView.RepaintAll(); }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -816,6 +828,7 @@ namespace NutAway.EditorTools
                 int blocked = Enumerable.Range(0, g.ScrewCount).Count(s => g.blockers[s].Count > 0);
                 // Solver chính xác: khay tối thiểu khi chơi hoàn hảo + bẫy + đường tối ưu.
                 var m = LevelSolver.Measure(g, temp.boxOrder);
+                if (!HasUnsavedChanges()) StoreStat(_level, m);   // scene trùng file → cập nhật luôn cột Khay/Thua của danh sách màn
                 _solutionStep = null;
                 if (m.minTray < 0)
                 {
@@ -924,7 +937,7 @@ namespace NutAway.EditorTools
             if (e.type == EventType.Repaint && _showSolution && _solutionStep != null) DrawSolution();
             if (e.type == EventType.Repaint && _showHolds) DrawHoldCounts();
 
-            Tools.hidden = _placeMode || (_voxelMode && VoxelTarget() != null);   // ẩn gizmo Move/Rotate để click không bị nó "nuốt"
+            Tools.hidden = _placeMode || (_voxelMode && (_voxelTool != VoxelTool.Edit || VoxelTarget() != null));   // ẩn gizmo Move/Rotate để click không bị nó "nuốt"
             if (_voxelMode) { HandleVoxelScene(view, e); return; }
             if (!_placeMode) return;
 
