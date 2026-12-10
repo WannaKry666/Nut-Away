@@ -103,6 +103,18 @@ namespace NutAway
         /// <summary>Bán kính mặc định của khối cầu kiểm tra che (khớp với prefab Screw).</summary>
         public const float DefaultBlockRadius = 0.18f;
 
+        /// <summary>
+        /// Chiều dài đường rút ốc tính từ đầu ốc: chỉ mảnh nằm trong khoảng này mới che ốc.
+        /// Trước đây là 50 (vô tận) nên mảnh ở rất xa trên cùng đường thẳng (vd. mắt khủng long phía trên cánh tay)
+        /// vẫn chặn, người chơi không hiểu vì sao.
+        /// 0.6 ≈ chiều dài con ốc (thân 0.45 + đầu): mảnh cách khe 1 ô (0.5) thì không đủ chỗ rút → vẫn che;
+        /// cách từ 2 ô (1.0) trở lên thì đủ chỗ → không che.
+        /// </summary>
+        public const float PullDistance = 0.6f;
+
+        /// <summary>Khối cầu kiểm tra che xuất phát cách mặt mảnh ngần này (ngay trên đầu ốc).</summary>
+        public const float PathStartOffset = 0.05f;
+
         /// <summary>Thân ốc ngắn nhất, tính từ mặt mảnh vào trong: mọi mảnh thân ốc xuyên qua đều bị ốc này ghim.</summary>
         public const float ShaftLength = 0.45f;
 
@@ -170,18 +182,22 @@ namespace NutAway
         /// <param name="result">null: dừng ở mảnh chặn đầu tiên. Khác null: gom hết các mảnh chặn.</param>
         public static bool ScanPath(Vector3 surface, Vector3 dir, Piece own, List<Piece> result, float radius = DefaultBlockRadius)
         {
-            Vector3 origin = surface + dir * 0.05f;   // ngay trên đầu ốc
+            Vector3 origin = surface + dir * PathStartOffset;   // ngay trên đầu ốc
 
             bool blocked = false;
-            var hits = Physics.SphereCastAll(origin, radius, dir, 50f, ~0, QueryTriggerInteraction.Ignore);
+            var hits = Physics.SphereCastAll(origin, radius, dir, PullDistance, ~0, QueryTriggerInteraction.Ignore);
             foreach (var hit in hits)
             {
                 var other = hit.collider.GetComponentInParent<Piece>();
-                if (other == null || other == own) continue;
+                // Phần khác của CHÍNH mảnh chứa ốc (vd. gai phía trước trên cùng mảnh gai) cũng che ốc.
+                // Mặt mảnh nơi ốc nằm thì chạm ở distance 0 và không nằm "phía ngoài" mặt, nên quy tắc bên dưới tự bỏ qua.
+                // Mảnh chỉ còn treo trên đúng ốc này thì là mảnh lủng lẳng → không che (giống solver: mảnh còn ≤ 1 ốc không chặn).
+                if (other == null) continue;
 
                 // Mảnh đang lủng lẳng (còn 1 ốc) đã rời chỗ cũ nên không còn tính là che.
                 // Level Editor/Solver cũng dùng đúng luật này.
-                if (Application.isPlaying && other.IsHanging) continue;
+                // Mảnh đang rơi (collider còn bật một lúc để nảy khỏi mảnh khác) cũng không che.
+                if (Application.isPlaying && (other.IsHanging || other.HasFallen)) continue;
 
                 // distance > 0: có mảnh chắn phía trước trên đường rút.
                 // distance = 0: khối cầu đã chạm collider ngay lúc bắt đầu (mảnh nằm sát bên cạnh).

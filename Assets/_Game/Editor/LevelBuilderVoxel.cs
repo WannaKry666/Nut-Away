@@ -80,10 +80,12 @@ namespace NutAway.EditorTools
                 var g = LevelAnalysis.Analyze(level, piecePrefab, screwPrefab);
                 var weak = Enumerable.Range(0, pieces.Count).Where(p => g.pieceScrews[p] < 2).ToList();
                 var layer = PeelLayers(g);
-                if (weak.Count > 0 || layer == null)
+                var self = SelfCoveredScrews(g, level);
+                if (weak.Count > 0 || layer == null || self != null)
                 {
                     lastError = weak.Count > 0 ? "mảnh < 2 ốc giữ: " + string.Join(", ", weak.Select(p => pieces[p].name))
-                                               : "kẹt — " + DescribeStuck(g, level);
+                              : self != null ? self
+                                             : "kẹt — " + DescribeStuck(g, level);
                     UnityEngine.Object.DestroyImmediate(level);
                     continue;
                 }
@@ -125,9 +127,13 @@ namespace NutAway.EditorTools
             var occ = new Dictionary<Vector3Int, int>();
             for (int p = 0; p < P; p++)
                 foreach (var c in pieces[p].cells) occ[c] = p;
-            Vector3Int min = occ.Keys.Aggregate(Vector3Int.Min), max = occ.Keys.Aggregate(Vector3Int.Max);
-            int reach = Mathf.Max(max.x - min.x, max.y - min.y, max.z - min.z) + 1;
             float cs = Piece.CellSize;
+            // Tầm dò che theo đúng luật trong game (Screw.ScanPath): khối cầu xuất phát cách mặt PathStartOffset,
+            // đi tối đa PullDistance, bán kính DefaultBlockRadius → chạm được mảnh có mặt gần cách mặt ốc < reachDist.
+            // Ô thứ k phía trước (k = 1 là ô sát mặt) có mặt gần cách mặt ốc (k - 1) ô.
+            float reachDist = Screw.PathStartOffset + Screw.PullDistance + Screw.DefaultBlockRadius;
+            int reach = 1;
+            while (reach * cs < reachDist) reach++;   // k = 2..reach là các ô nằm trong tầm (0.6 → chỉ ô cách khe 1 ô)
 
             // --- Mọi chỗ có thể đặt ốc ---
             var cands = new List<Cand>[P];
@@ -139,8 +145,15 @@ namespace NutAway.EditorTools
                     {
                         if (occ.ContainsKey(c + n)) continue;   // mặt sát ô khác: không lộ ra
                         var blockers = new HashSet<int>();
+                        bool selfCovered = false;
                         for (int k = 2; k <= reach; k++)
-                            if (occ.TryGetValue(c + n * k, out int q) && q != p) blockers.Add(q);
+                            if (occ.TryGetValue(c + n * k, out int q))
+                            {
+                                if (q == p) selfCovered = true; else blockers.Add(q);
+                            }
+                        // Phần khác của chính mảnh nằm trước mặt (vd. gai trước che gai sau): người chơi thấy rõ ốc bị che
+                        // nhưng chỉ rút được khi mảnh đã lủng lẳng → khó hiểu, nên không đặt ốc ở đây.
+                        if (selfCovered) continue;
                         cands[p].Add(new Cand { piece = p, cell = c, n = n, surface = ((Vector3)c + (Vector3)n * 0.5f) * cs, blockers = blockers });
                     }
             }

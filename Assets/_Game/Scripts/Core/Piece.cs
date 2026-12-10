@@ -65,6 +65,7 @@ namespace NutAway
         private Rigidbody _rb;
         private HingeJoint _hinge;
         private bool _fallen;
+        private int _depthLayer = -1;                // lớp chống chớp của mesh voxel, xem ShapeMeshes.VoxelMesh
 
         // ----- Nhìn xuyên: giữ tay trên mảnh thì mảnh mờ đi để thấy các ốc bị che phía sau -----
         private const float GhostAlpha = 0.25f;      // độ đặc khi mờ hẳn (0 = vô hình, 1 = đặc)
@@ -78,6 +79,20 @@ namespace NutAway
         private const float HangDamping = 4f;        // cản xoay khi treo (càng lớn càng nhanh dừng)
         private const float HangMaxSpeed = 3f;       // tốc độ xoay tối đa khi treo (rad/giây ≈ 170°/giây)
         private const float HangKick = 0.25f;        // cú đẩy nhẹ lúc vừa treo để thấy mảnh bắt đầu lắc
+
+        // ----- Va chạm giữa các mảnh -----
+        private const float MaxPushSpeed = 1f;       // tốc độ tối đa khi bị đẩy ra khỏi mảnh khác (mặc định Unity 10 → văng mạnh)
+        private const float FallCollideTime = 0.6f;  // mảnh rơi còn va chạm trong ngần này giây, sau đó rơi xuyên
+        private bool _collidersOff;                  // đã tắt collider (mảnh rơi đủ lâu)
+        private float _fallTime;
+
+        private static PhysicsMaterial s_Slippery;
+        /// <summary>Vật liệu vật lý không ma sát, ít nảy, dùng chung cho mọi mảnh.</summary>
+        private static PhysicsMaterial Slippery => s_Slippery != null ? s_Slippery : s_Slippery = new PhysicsMaterial("PieceSlippery")
+        {
+            staticFriction = 0f, dynamicFriction = 0f, frictionCombine = PhysicsMaterialCombine.Minimum,
+            bounciness = 0.1f, bounceCombine = PhysicsMaterialCombine.Minimum,
+        };
 
         public PieceShape Shape => shape;
         public Vector3 Size => size;
@@ -110,12 +125,11 @@ namespace NutAway
             foreach (var s in GetComponentsInChildren<Screw>())
                 if (!_screws.Contains(s)) _screws.Add(s);
 
-            // Các mảnh không va vào nhau, chỉ "chặn đường rút ốc" (kiểm tra bằng cast).
-            foreach (var other in s_All)
-                if (other != this)
-                    foreach (var a in Colliders)
-                        foreach (var b in other.Colliders)
-                            Physics.IgnoreCollision(a, b);
+            // Các mảnh va chạm với nhau (kiểu Screwdom): mảnh treo tựa vào mảnh bên cạnh, mảnh rơi nảy khỏi vật thể.
+            // Mảnh còn ≥ 2 ốc là kinematic nên giữa chúng không có va chạm, chỉ mảnh treo / đang rơi mới bị đẩy.
+            // Mặt trơn (không ma sát): mảnh ráp khít mặt sát mặt vẫn trượt qua nhau được, không bị dính kẹt.
+            foreach (var c in Colliders) c.sharedMaterial = Slippery;
+            _rb.maxDepenetrationVelocity = MaxPushSpeed;
 
             UpdatePhysicsState();
         }
@@ -124,6 +138,14 @@ namespace NutAway
         {
             if (_fallen && transform.position.y < -30f)
                 Destroy(gameObject);
+
+            // Mảnh rơi chỉ va chạm lúc đầu (nảy khỏi các mảnh bên cạnh), sau đó tắt collider để rơi xuyên hẳn ra ngoài,
+            // không bị nằm lại trên nóc vật thể.
+            if (_fallen && !_collidersOff && Time.time - _fallTime > FallCollideTime)
+            {
+                _collidersOff = true;
+                foreach (var c in Colliders) c.enabled = false;
+            }
             UpdateSeeThrough();
         }
 
@@ -237,7 +259,7 @@ namespace NutAway
                 _rb.maxAngularVelocity = 7f;
                 _seeThrough = false;   // mảnh đã rơi thì đặc lại
                 _fallen = true;
-                foreach (var c in Colliders) c.enabled = false;   // mảnh đang rơi không che ốc nào
+                _fallTime = Time.time;   // collider còn bật thêm FallCollideTime giây để nảy khỏi mảnh khác (xem Update)
                 Sfx.Play(SfxType.PieceFall, Random.Range(0.9f, 1.1f));
                 Effects.Burst(transform.position, color, 24);
                 Effects.Shake(0.08f, 0.15f);
@@ -305,19 +327,22 @@ namespace NutAway
                 if (mf != null) mf.sharedMesh = cylinderMesh;
                 // Mesh Cylinder của Unity cao 2 đơn vị, nên scale Y = chiều cao / 2.
                 body.localScale = new Vector3(size.x, size.y * 0.5f, size.z);
-                if (meshCol != null) { meshCol.sharedMesh = cylinderMesh; meshCol.convex = true; meshCol.enabled = !_fallen; }
+                if (meshCol != null) { meshCol.sharedMesh = cylinderMesh; meshCol.convex = true; meshCol.enabled = !_collidersOff; }
             }
             else if (shape == PieceShape.Voxel)
             {
                 // Voxel: mesh ở toạ độ thật nên Body không scale. Size = khung bao các ô (ThicknessAlong dùng để tính thân ốc).
                 size = ShapeMeshes.VoxelBounds(cells, CellSize).size;
-                if (mf != null) mf.sharedMesh = ShapeMeshes.VoxelMesh(cells, CellSize);
+                // Lớp chống chớp theo thứ tự mảnh trong vật thể: các mảnh cùng màn luôn khác lớp nhau.
+                // Tính một lần rồi giữ, để mảnh đã tách khỏi vật thể (đổi thứ tự con) không bị đổi mesh giữa chừng.
+                if (_depthLayer < 0) _depthLayer = transform.GetSiblingIndex() % ShapeMeshes.VoxelDepthLayers;
+                if (mf != null) mf.sharedMesh = ShapeMeshes.VoxelMesh(cells, CellSize, _depthLayer);
                 body.localScale = Vector3.one;
                 for (int i = 0; i < parts.Length && i < boxes.Length; i++)
                 {
                     boxes[i].center = parts[i].center;
                     boxes[i].size = parts[i].size;
-                    boxes[i].enabled = !_fallen;
+                    boxes[i].enabled = !_collidersOff;
                 }
             }
             else if (shape == PieceShape.Box)
@@ -325,7 +350,7 @@ namespace NutAway
                 // Hộp bo cạnh nhẹ (kiểu đồ chơi nhựa), thay cho Cube gốc (boxMesh) trước đây.
                 if (mf != null) mf.sharedMesh = ShapeMeshes.RoundedUnitBox(size);
                 body.localScale = size;
-                if (boxes.Length > 0) { boxes[0].size = Vector3.one; boxes[0].center = Vector3.zero; boxes[0].enabled = !_fallen; }
+                if (boxes.Length > 0) { boxes[0].size = Vector3.one; boxes[0].center = Vector3.zero; boxes[0].enabled = !_collidersOff; }
             }
             else
             {
@@ -335,7 +360,7 @@ namespace NutAway
                 body.localScale = size;
                 if (ShapeMeshes.IsConvex(shape))
                 {
-                    if (meshCol != null) { meshCol.sharedMesh = mesh; meshCol.convex = true; meshCol.enabled = !_fallen; }
+                    if (meshCol != null) { meshCol.sharedMesh = mesh; meshCol.convex = true; meshCol.enabled = !_collidersOff; }
                 }
                 else
                 {
@@ -344,7 +369,7 @@ namespace NutAway
                     {
                         boxes[i].center = parts[i].center;
                         boxes[i].size = parts[i].size;
-                        boxes[i].enabled = !_fallen;
+                        boxes[i].enabled = !_collidersOff;
                     }
                 }
             }

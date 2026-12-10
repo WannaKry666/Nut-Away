@@ -107,7 +107,7 @@ namespace NutAway
             {
                 if (_hits[i].collider.isTrigger) continue;
                 var piece = _hits[i].collider.GetComponentInParent<Piece>();
-                if (piece != null && piece.IsHanging) continue;
+                if (piece != null && (piece.IsHanging || piece.HasFallen)) continue;   // mảnh đang rơi cũng không che
                 nearestSolid = Mathf.Min(nearestSolid, _hits[i].distance);
             }
 

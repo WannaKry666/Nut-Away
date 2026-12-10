@@ -100,6 +100,12 @@ namespace NutAway
         /// <summary>Độ vát ở cạnh lồi của khối voxel (đơn vị thế giới). Đủ để cạnh bắt sáng như đồ chơi nhựa.</summary>
         public const float VoxelBevel = 0.05f;
 
+        /// <summary>Độ lệch giữa hai lớp chống chớp liền nhau (xem tham số depthLayer của <see cref="VoxelMesh"/>).</summary>
+        public const float VoxelDepthStep = 0.0015f;
+
+        /// <summary>Số lớp chống chớp. Màn có tới ngần này mảnh thì mảnh nào cũng một lớp riêng; lệch tối đa ~0.024.</summary>
+        public const int VoxelDepthLayers = 16;
+
         private static readonly Dictionary<string, Mesh> s_VoxelCache = new Dictionary<string, Mesh>();
 
         private static readonly Vector3Int[] Dirs =
@@ -125,9 +131,15 @@ namespace NutAway
         /// góc lồi (3 mặt gặp nhau) lấp bằng một tam giác. Cạnh phẳng (mặt chạy tiếp sang ô bên) và cạnh lõm giữ nguyên,
         /// nên nhiều ô liền nhau trông như một khối liền, chỉ viền ngoài là bo.
         /// </summary>
-        public static Mesh VoxelMesh(IReadOnlyList<Vector3Int> cells, float cell)
+        /// <param name="depthLayer">
+        /// Lớp chống chớp (z-fighting): mesh dời đi <see cref="VoxelDepthStep"/> × depthLayer theo cả 3 trục.
+        /// Mảnh treo 1 ốc xoay quanh ốc nên mặt của nó vẫn nằm đúng mặt phẳng với mặt mảnh bên cạnh trong khi hai mảnh
+        /// chồng lên nhau; mỗi mảnh một lớp khác nhau thì hai mặt luôn lệch nhau một chút, GPU vẽ ổn định.
+        /// Chỉ dời hình vẽ, collider giữ nguyên.
+        /// </param>
+        public static Mesh VoxelMesh(IReadOnlyList<Vector3Int> cells, float cell, int depthLayer = 0)
         {
-            string key = VoxelKey(cells, cell);
+            string key = VoxelKey(cells, cell) + "#" + depthLayer;
             if (s_VoxelCache.TryGetValue(key, out var cached) && cached != null) return cached;
 
             var set = new HashSet<Vector3Int>(cells);
@@ -198,6 +210,12 @@ namespace NutAway
                         }
                     }
                 }
+            }
+
+            if (depthLayer != 0)
+            {
+                var shift = Vector3.one * (VoxelDepthStep * depthLayer);
+                for (int i = 0; i < verts.Count; i++) verts[i] += shift;
             }
 
             var mesh = new Mesh();

@@ -64,6 +64,8 @@ namespace NutAway.EditorTools
                 for (int s = 0; s < n; s++)
                     if (g.blockers[s].Any(p => g.pieceCore[p]))
                         return $"{head} | LỖI: ốc trên {level.pieces[g.screwPiece[s]].name} bị lõi chặn vĩnh viễn";
+                var selfCovered = SelfCoveredScrews(g, level);
+                if (selfCovered != null) return $"{head} | LỖI: {selfCovered}";
                 // Ốc xuyên nhiều mảnh: mỗi mảnh (trừ lõi) phải được ≥2 ốc ghim, không thì lủng lẳng/rơi ngay từ đầu.
                 var weak = Enumerable.Range(0, level.pieces.Count).Where(p => !g.pieceCore[p] && g.pieceScrews[p] < 2).ToList();
                 if (weak.Count > 0)
@@ -283,6 +285,18 @@ namespace NutAway.EditorTools
         }
 
         /// <summary>Luật giống Level Editor: mảnh thường có ≥2 ốc, đầu ốc không chồng nhau.</summary>
+        /// <summary>
+        /// Ốc bị chính mảnh của nó che (vd. gai phía trước che ốc ở gai phía sau trên cùng mảnh): theo luật thì chỉ rút được
+        /// khi mảnh đã lủng lẳng, nhưng người chơi nhìn vào thấy vô lý → không cho phép. null = không có.
+        /// </summary>
+        private static string SelfCoveredScrews(LevelAnalysis.Graph g, LevelData level)
+        {
+            var bad = Enumerable.Range(0, g.ScrewCount).Where(s => g.blockers[s].Contains(g.screwPiece[s])).ToList();
+            if (bad.Count == 0) return null;
+            return "ốc bị chính mảnh của nó che: " +
+                   string.Join(", ", bad.Take(4).Select(s => $"{level.pieces[g.screwPiece[s]].name} ({g.screwColor[s]})"));
+        }
+
         private static List<string> CheckGeometry(LevelData level)
         {
             var list = new List<string>();
