@@ -69,9 +69,9 @@ namespace NutAway
             {
                 var icon = new GameObject("LockIcon", typeof(SpriteRenderer));
                 icon.transform.SetParent(transform, false);
-                // Mặt trước ô vuông nằm ở z ≈ -0.32; đặt nhích ra trước một chút để không bị lẫn vào mặt hộp.
+                // Ô sáng là đáy hốc lõm ở z ≈ -0.18 (tâm hốc ở y = 0.11); đặt nhích ra trước một chút để không bị lẫn vào mặt hộp.
                 // Ổ khoá nằm nửa trên, nửa dưới dành cho dòng chữ (giá / số lượt / "Lv X").
-                icon.transform.localPosition = new Vector3(0f, 0.11f, -0.34f);
+                icon.transform.localPosition = new Vector3(0f, 0.22f, -0.2f);
                 float size = 0.36f / Mathf.Max(sprite.bounds.size.y, 0.01f);
                 icon.transform.localScale = Vector3.one * size;
                 icon.GetComponent<SpriteRenderer>().sprite = sprite;
@@ -80,7 +80,7 @@ namespace NutAway
             // Dòng chữ dưới ổ khoá. TextMeshPro (bản 3D, không phải bản UI) để nằm ngay trên mặt hộp.
             var label = new GameObject("LockLabel", typeof(RectTransform), typeof(TMPro.TextMeshPro));
             label.transform.SetParent(transform, false);
-            label.transform.localPosition = new Vector3(0f, -0.17f, -0.35f);
+            label.transform.localPosition = new Vector3(0f, -0.12f, -0.21f);
             _lockLabel = label.GetComponent<TMPro.TextMeshPro>();
             _lockLabel.rectTransform.sizeDelta = new Vector2(0.62f, 0.24f);
             _lockLabel.alignment = TMPro.TextAlignmentOptions.Center;
@@ -136,8 +136,17 @@ namespace NutAway
             // Thân hộp đúng màu ốc (kiểu đồ chơi: màu đậm, tươi). Ốc vẫn nổi vì nằm trong lỗ có gờ trắng.
             Tint(bodyRenderer, color.ToColor());
             Tint(baseRenderer, UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.black, 0.3f));
-            Tint(panelRenderer, UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.white, 0.78f));
+            // Mặt trước trắng hơi xám, chỉ ánh chút màu thân; lỗ ốc là chấm tròn xám phẳng.
+            Tint(panelRenderer, UnityEngine.Color.Lerp(color.ToColor(), PanelColor, 0.95f));
+            foreach (var s in slots)
+            {
+                var well = s != null ? s.Find("Well") : null;
+                if (well != null) Tint(well.GetComponent<Renderer>(), HoleColor);
+            }
         }
+
+        private static readonly UnityEngine.Color HoleColor = new UnityEngine.Color(0.44f, 0.46f, 0.49f);
+        private static readonly UnityEngine.Color PanelColor = new UnityEngine.Color(0.92f, 0.93f, 0.94f);
 
         private static void Tint(Renderer r, UnityEngine.Color c)
         {

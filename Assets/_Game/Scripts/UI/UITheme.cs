@@ -74,6 +74,8 @@ namespace NutAway
         public Sprite boxIcon;
         [Tooltip("Chổi: booster Chổi")]
         public Sprite broomIcon;
+        [Tooltip("Con ốc đứng nghiêng thấy thân (chụp từ Screw.prefab): ô đếm ốc")]
+        public Sprite screwIcon;
 
         /// <summary>Icon của một booster (null nếu chưa sinh icon).</summary>
         public Sprite BoosterIcon(BoosterType t) => t switch

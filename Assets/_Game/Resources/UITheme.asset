@@ -41,6 +41,7 @@ MonoBehaviour:
   slotIcon: {fileID: 21300000, guid: 5eb8f7ae157ec444686ea3d772f9217c, type: 3}
   boxIcon: {fileID: 21300000, guid: eb81a2a526a4f404498c47f67f954b9b, type: 3}
   broomIcon: {fileID: 21300000, guid: b8c1f7f1c8237af4facbfc81cedaae24, type: 3}
+  screwIcon: {fileID: 21300000, guid: c007847f47668884385f314d2677ee1c, type: 3}
   font: {fileID: 11400000, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
   fontPlain: {fileID: -2298662527325638057, guid: 7c679b117b0723c41b1555d13d5cea8c, type: 2}
   fontOutline: {fileID: 2100000, guid: 30eba55714f309d4683d3d99aaacb749, type: 2}

@@ -8,7 +8,7 @@ namespace NutAway
     /// Ô đếm ốc ở mép trái màn hình, ngay dưới khay chờ: "đã tháo / tổng số ốc" của level (vd "12/108").
     ///
     /// Tạo bằng code lúc chạy (<see cref="Attach"/>, GameManager gọi trong Start), không cần dựng sẵn trong scene.
-    /// Gồm: viên thuốc nền tối + đầu ốc vàng (hình tròn có dấu +) chồm ra bên trái + chữ trắng có viền.
+    /// Gồm: viên thuốc nền tối + con ốc vàng đứng nghiêng (UITheme.screwIcon) chồm ra bên trái + chữ trắng có viền.
     /// Số ốc lấy bằng cách đếm thẳng các Screw của vật thể mỗi frame (vài trăm con, rất rẻ) nên không bỏ sót
     /// cách tháo nào (chạm, Nam châm, Búa...).
     /// </summary>
@@ -41,17 +41,31 @@ namespace NutAway
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);
 
-            // Đầu ốc vàng chồm ra khỏi mép trái viên thuốc.
-            var head = UIBuild.Image(rt, "Icon", theme.circle, theme.coin, Vector2.one * IconSize);
-            head.rectTransform.anchorMin = head.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            head.rectTransform.anchoredPosition = new Vector2(IconSize * 0.3f, 0f);
-            var shadow = head.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = theme.shadow;
-            shadow.effectDistance = new Vector2(0f, -4f);
-            var cross = UIBuild.Text(head.rectTransform, "Cross", "+", IconSize * 0.9f, false, Vector2.one * IconSize);
-            cross.fontStyle = FontStyles.Bold;
-            cross.color = new Color(0.75f, 0.52f, 0.05f);   // vàng đậm như rãnh vít
-            cross.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            // Con ốc đứng nghiêng (thấy cả thân) chồm ra khỏi mép trái viên thuốc.
+            if (theme.screwIcon != null)
+            {
+                var icon = UIBuild.Image(rt, "Icon", theme.screwIcon, Color.white, Vector2.one * IconSize * 1.15f);
+                icon.preserveAspect = true;
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                icon.rectTransform.anchoredPosition = new Vector2(IconSize * 0.3f, 2f);
+                var shadow = icon.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = theme.shadow;
+                shadow.effectDistance = new Vector2(0f, -4f);
+            }
+            else
+            {
+                // Chưa có icon: đầu ốc vàng vẽ bằng hình tròn + dấu "+".
+                var head = UIBuild.Image(rt, "Icon", theme.circle, theme.coin, Vector2.one * IconSize);
+                head.rectTransform.anchorMin = head.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                head.rectTransform.anchoredPosition = new Vector2(IconSize * 0.3f, 0f);
+                var shadow = head.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = theme.shadow;
+                shadow.effectDistance = new Vector2(0f, -4f);
+                var cross = UIBuild.Text(head.rectTransform, "Cross", "+", IconSize * 0.9f, false, Vector2.one * IconSize);
+                cross.fontStyle = FontStyles.Bold;
+                cross.color = new Color(0.75f, 0.52f, 0.05f);   // vàng đậm như rãnh vít
+                cross.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            }
 
             // Chữ số nằm phần còn lại bên phải đầu ốc.
             float textLeft = IconSize * 0.3f + IconSize * 0.5f;
