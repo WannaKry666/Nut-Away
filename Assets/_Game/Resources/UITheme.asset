@@ -31,6 +31,7 @@ MonoBehaviour:
   button: {fileID: 21300000, guid: a0b285c7249049346905ced64f512f7d, type: 3}
   circle: {fileID: 21300000, guid: cf506f9f58be4424f9c114dfab4962a5, type: 3}
   shadowSprite: {fileID: 21300000, guid: 13450039914cd4f48967a393af79ace7, type: 3}
+  cardSprite: {fileID: 21300000, guid: b20d2bd7fb5ea4645be418fae788366a, type: 3}
   coinIcon: {fileID: 21300000, guid: 8a4f1e8ef0ebf0b4db6a9e49905e02dc, type: 3}
   star: {fileID: 21300000, guid: 8acf133c20b169b4898cb99e5756edea, type: 3}
   magnetIcon: {fileID: 21300000, guid: b72ae9488a4e9f04dbda40d1f9c662ea, type: 3}

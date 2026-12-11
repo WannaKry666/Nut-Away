@@ -61,7 +61,7 @@ namespace NutAway
             // Bàn tay: icon chỉ lên trên, xoay 180° để chỉ xuống vào nút nằm phía dưới.
             var hand = UIBuild.Image(root, "Hand", theme.hand, Color.white, Vector2.one * 150f);
             _instance._hand = hand.rectTransform;
-            _instance._hand.pivot = new Vector2(0.42f, 0.92f);   // đầu ngón trỏ
+            _instance._hand.pivot = new Vector2(0.40f, 0.94f);   // đầu ngón trỏ (icon_hand bản Meshy)
             _instance._hand.localRotation = Quaternion.Euler(0f, 0f, 180f);
 
             root.gameObject.SetActive(false);

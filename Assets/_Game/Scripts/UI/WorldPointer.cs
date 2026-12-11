@@ -15,7 +15,7 @@ namespace NutAway
     {
         private const float HandSize = 150f;
         private const float Bob = 22f;            // biên độ nhún (đơn vị canvas)
-        private static readonly Vector2 TipPivot = new Vector2(0.42f, 0.92f);   // đầu ngón trỏ trong ảnh icon_hand
+        private static readonly Vector2 TipPivot = new Vector2(0.40f, 0.94f);   // đầu ngón trỏ trong ảnh icon_hand (bản Meshy)
 
         private static WorldPointer _instance;
 

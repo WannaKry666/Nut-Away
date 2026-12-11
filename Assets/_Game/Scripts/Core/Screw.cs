@@ -400,7 +400,7 @@ namespace NutAway
             if (slotRenderer == null) return;
             var slotBlock = new MaterialPropertyBlock();
             slotRenderer.GetPropertyBlock(slotBlock);
-            slotBlock.SetColor("_BaseColor", UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.black, 0.3f));
+            slotBlock.SetColor("_BaseColor", UnityEngine.Color.Lerp(color.ToColor(), UnityEngine.Color.black, 0.45f));   // rãnh chữ thập tối hơn đầu ốc
             slotRenderer.SetPropertyBlock(slotBlock);
         }
 

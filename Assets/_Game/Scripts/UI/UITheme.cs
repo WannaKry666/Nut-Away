@@ -56,6 +56,8 @@ namespace NutAway
         public Sprite circle;
         [Tooltip("Bóng mềm, 9-slice")]
         public Sprite shadowSprite;
+        [Tooltip("Khung popup nhựa có viền (vẽ bằng Meshy), 9-slice. Trống thì dùng ô bo tròn round.")]
+        public Sprite cardSprite;
 
         [Header("Icon (sinh bằng Tools/Nut Away/Tạo icon)")]
         public Sprite coinIcon;

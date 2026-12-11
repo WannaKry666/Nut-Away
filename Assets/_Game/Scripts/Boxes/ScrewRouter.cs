@@ -25,6 +25,9 @@ namespace NutAway
         /// <summary>Hàng hộp (ScrewInput dùng để biết người chơi có chạm vào hộp khoá không).</summary>
         public BoxQueue Boxes => boxes;
 
+        /// <summary>Khay chờ (ô đếm ốc dùng để đứng ngang hàng với khay).</summary>
+        public HoldingTray Tray => tray;
+
         /// <summary>Booster Búa đang bật: lần chạm tiếp theo vào một khối sẽ phá vỡ khối đó.</summary>
         public bool HammerArmed { get; set; }
 

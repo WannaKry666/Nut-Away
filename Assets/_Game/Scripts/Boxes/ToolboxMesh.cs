@@ -35,9 +35,53 @@ namespace NutAway
         public static readonly Color Label = new Color32(0xFF, 0xEC, 0xC8, 0xFF);   // nhãn kem
         public static readonly Color Bolt = new Color32(0x8A, 0x5A, 0x2A, 0xFF);    // vít trên nhãn
 
+        /// <summary>
+        /// Dựng hộp đồ nghề từ model Meshy (Resources/MeshyToys/Toolbox/Toolbox.fbx) nếu có: bề ngang bằng miệng hộp
+        /// (2 * HalfWidth), đáy ở y = -Depth, tâm X/Z về gốc, mặt trước quay về camera. Trả về false nếu chưa có model.
+        /// </summary>
+        public static bool BuildMeshy(Transform parent)
+        {
+            var prefab = Resources.Load<GameObject>("MeshyToys/Toolbox/Toolbox");
+            if (prefab == null) return false;
+            var model = Object.Instantiate(prefab, parent, false).transform;
+            model.name = "Body";   // BasketView chỉ cần các Renderer để tính mép hộp trên màn hình
+            model.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            foreach (var c in model.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+
+            // Đo khung bao theo trục của parent (parent đang nghiêng nên không dùng Renderer.bounds của thế giới):
+            // đưa 8 góc khung bao của từng mesh về toạ độ parent.
+            Bounds Measure()
+            {
+                Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+                foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
+                {
+                    var mb = mf.sharedMesh.bounds;
+                    // Nhân dồn các phép biến đổi cục bộ từ mesh lên tới parent (không đi qua toạ độ thế giới,
+                    // vì lúc dựng Giỏ đang có scale 0 để chờ bật ra).
+                    var m = Matrix4x4.identity;
+                    for (var t = mf.transform; t != parent; t = t.parent)
+                        m = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale) * m;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var c = new Vector3((i & 1) == 0 ? mb.min.x : mb.max.x, (i & 2) == 0 ? mb.min.y : mb.max.y, (i & 4) == 0 ? mb.min.z : mb.max.z);
+                        var p = m.MultiplyPoint3x4(c);
+                        lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p);
+                    }
+                }
+                var bb = new Bounds(); bb.SetMinMax(lo, hi); return bb;
+            }
+            var b = Measure();
+            float k = b.size.x > 0.0001f ? 2f * HalfWidth / b.size.x : 1f;
+            model.localScale *= k;
+            b = Measure();
+            model.localPosition += new Vector3(-b.center.x, -Depth - b.min.y, -b.center.z);
+            return true;
+        }
+
         /// <summary>Tạo các phần của hộp làm con của <paramref name="parent"/>.</summary>
         public static void Build(Transform parent, Material material)
         {
+            if (BuildMeshy(parent)) return;
             Part(parent, "Body", Shell(0f, false), Body, material);
             Part(parent, "Inner", Shell(Wall, true), Inner, material);
             Part(parent, "Rim", Tube(RimPath(), 0.11f, true, 8), Rim, material);

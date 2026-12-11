@@ -86,6 +86,9 @@ namespace NutAway
 
             ApplySkins();
             boxes.Begin(puzzle.BoxOrder);
+
+            // Ô đếm "đã tháo / tổng số ốc" ở mép trái, ngay dưới khay chờ.
+            ScrewCounterUI.Attach(ui, puzzle.transform, router.Tray != null ? router.Tray.transform : null);
             if (LevelProgress.TestLevel != null) ui.SetTitle($"Test: {CurrentLevel.name}");
             else ui.SetLevel(CurrentIndex + 1);
 

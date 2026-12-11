@@ -15,18 +15,24 @@ namespace NutAway
         [SerializeField] private string gameScene = "Game";
         [SerializeField] private TMP_Text playLabel;
 
+        [Tooltip("Kích thước nút Chơi (rộng x cao, đơn vị canvas).")]
+        [SerializeField] private Vector2 playButtonSize = new Vector2(560f, 280f);
+
         private void Start()
         {
-            // LevelMap3D (Awake, chạy trước Start này) đã báo số level cho LevelProgress.
-            playLabel.text = LevelProgress.AllCompleted
-                ? $"Chơi lại  Level {LevelProgress.LevelCount}"
-                : $"Chơi  Level {LevelProgress.CurrentIndex + 1}";
+            // Số level đã thấy trên bản đồ nên nút chỉ cần ghi ngắn gọn.
+            // Bấm vẫn vào level mới nhất (đã qua hết thì chơi lại level cuối), xem Play().
+            playLabel.text = "Chơi";
             Music.Ensure();
 
             // Nút Chơi "thở" nhẹ để gây chú ý (thêm bằng code nên không phải sửa scene).
             var playButton = playLabel.GetComponentInParent<UnityEngine.UI.Button>();
             if (playButton != null && playButton.GetComponent<Breathe>() == null)
                 playButton.gameObject.AddComponent<Breathe>();
+
+            // Nút Chơi to, gần vuông cho dễ bấm (scene đặt 680 x 180).
+            if (playButton != null) ((RectTransform)playButton.transform).sizeDelta = playButtonSize;
+            playLabel.fontSize = playButtonSize.y * 0.37f;   // chữ to theo chiều cao nút (scene đặt 72)
         }
 
         // ------- Nút Chơi gọi Play (nối trong Inspector), bản đồ gọi PlayLevel -------

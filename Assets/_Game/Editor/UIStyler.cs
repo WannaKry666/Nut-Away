@@ -28,8 +28,8 @@ namespace NutAway.EditorTools
             "Assets/_Game/Scenes/Game.unity",
         };
 
-        private const float ButtonDepth = 14f;   // trùng với độ dày đáy trong ui_button.png
-        private const float ButtonBorderY = 94f; // tổng border trên + dưới của ui_button
+        private const float ButtonDepth = 17f;   // độ dày đáy trong ui_button.png (bản Meshy: 26 px / PPU 150)
+        private const float ButtonBorderY = 72f; // tổng border trên + dưới của ui_button (48 + 60 px / PPU 150)
 
         private static UITheme theme;
         private static Sprite coinIcon;
@@ -148,7 +148,8 @@ namespace NutAway.EditorTools
             switch (role)
             {
                 case UIRole.Card:
-                    SetImage(img, theme.round, theme.card, 1f);
+                    // Có khung Meshy thì dùng khung có viền, chưa có thì quay về ô bo tròn cũ.
+                    SetImage(img, theme.cardSprite != null ? theme.cardSprite : theme.round, theme.card, 1f);
                     // Bóng cứng lệch xuống: thẻ trông như một tấm nhựa dày đặt trên bàn.
                     // Không dùng "??" với object Unity: object đã huỷ vẫn khác null theo C#, chỉ == null mới đúng.
                     var shadow = t.GetComponent<Shadow>();

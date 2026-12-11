@@ -654,7 +654,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1.0053476
+  m_PixelsPerUnitMultiplier: 1
 --- !u!114 &755594094
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -798,6 +798,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1716308030555833242, guid: 802d3f164e6d14645adf8d358080a476, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 2434280020574525510, guid: 802d3f164e6d14645adf8d358080a476, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
@@ -1306,7 +1310,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 80, y: -80}
+  m_AnchoredPosition: {x: 80, y: -195}
   m_SizeDelta: {x: 110, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &951724955
@@ -1394,7 +1398,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1.0053476
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &951724958
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2025,6 +2029,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.HomeUI
   gameScene: Game
   playLabel: {fileID: 1668627604}
+  playButtonSize: {x: 640, y: 320}
 --- !u!114 &1349835035
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2257,8 +2262,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 7}
-  m_SizeDelta: {x: 0, y: -14}
+  m_AnchoredPosition: {x: 0, y: 8.5}
+  m_SizeDelta: {x: 0, y: -17}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1668627607
 MonoBehaviour:
@@ -2311,7 +2316,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 270, y: -80}
+  m_AnchoredPosition: {x: 135, y: -80}
   m_SizeDelta: {x: 220, y: 90}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1697712585
@@ -2327,6 +2332,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.CoinCounterUI
   text: {fileID: 1797361263}
+  maxGrow: 140
+  neighbourGap: 32
 --- !u!114 &1697712586
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2463,8 +2470,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 44
-  m_fontSizeBase: 44
+  m_fontSize: 52
+  m_fontSizeBase: 52
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2639,8 +2646,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NutAway.LevelMap3D
   database: {fileID: 11400000, guid: 9170e55c9c3f64240824862275dd39e8, type: 2}
   nodePrefab: {fileID: 215855329542674004, guid: dedd0a8195e447a44b9ed0d8dbb92fa6, type: 3}
-  treePrefab: {fileID: 802583654148720174, guid: b490ccd1c2d6bfa41a8b6ebf1613fc78, type: 3}
-  bushPrefab: {fileID: 4024018842056634135, guid: 2ece5da2c642f654db2483a73c35def7, type: 3}
   bigScrewPrefab: {fileID: 4366793777451277516, guid: a3b94e13fa8c36448a863846b3ccb575, type: 3}
   material: {fileID: 2100000, guid: 666eabf902438c246b8317a222fc1bb4, type: 2}
   spacing: 3.8
